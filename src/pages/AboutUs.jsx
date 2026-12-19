@@ -1,6 +1,8 @@
+import { useDocumentTitle } from "../lib/useDocumentTitle";
 
 
 const AboutUs = () => {
+  useDocumentTitle("About");
   return (
     <div className="mx-auto max-w-3xl">
       <div className="prose prose-zinc max-w-none dark:prose-invert prose-h1:text-3xl prose-h1:tracking-tight prose-h2:text-xl">

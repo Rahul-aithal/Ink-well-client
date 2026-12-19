@@ -1,14 +1,18 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { getStoryById } from "../apis/story";
 import ViewStoryComponent from "../components/ViewStory";
 function ViewStory() {
   const location = useLocation();
   const navigate = useNavigate();
-  const storyId = location.state?.storyId; // Get the storyId from the navigation state
+  const params = useParams();
+  // /story/:storyId is shareable; /view-story with state is kept for old links.
+  const storyId = params.storyId || location.state?.storyId;
 
   const [story, setStory] = useState(null);
   const [error, setError] = useState("");
+  useDocumentTitle(story?.title || "Story");
 
   useEffect(() => {
     const fetchStory = async () => {

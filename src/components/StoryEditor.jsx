@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Button from "./ui/button.jsx";
 import ViewStoryComponent from "./ViewStory.jsx";
 
-const StoryEditor = ({ story, setStory, handleSave, title, saving = false }) => {
+const StoryEditor = ({ story, setStory, handleSave, title, saving = false, hasUnsavedChanges = false }) => {
   const textareaRef = useRef(null);
   const [view, setView] = useState(false);
 
@@ -21,7 +21,10 @@ const StoryEditor = ({ story, setStory, handleSave, title, saving = false }) => 
       <header className="sticky top-16 z-10 -mx-4 mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 bg-zinc-50/90 px-4 py-3 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/90 sm:mx-0 sm:rounded-xl sm:border">
         <div className="min-w-0">
           <h1 className="truncate text-lg font-semibold">{title || "Untitled story"}</h1>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">{words} words · Markdown supported</p>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            {words} words · Markdown supported
+            {hasUnsavedChanges && <span className="text-amber-600 dark:text-amber-400"> · Unsaved changes</span>}
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <div className="flex rounded-lg border border-zinc-300 p-0.5 dark:border-zinc-700" role="tablist">
@@ -44,7 +47,7 @@ const StoryEditor = ({ story, setStory, handleSave, title, saving = false }) => 
               Preview
             </button>
           </div>
-          <Button onClick={handleSave} loading={saving}>
+          <Button onClick={handleSave} loading={saving} title="Save (Ctrl+S)">
             Save
           </Button>
         </div>
@@ -79,6 +82,7 @@ StoryEditor.propTypes = {
   handleSave: PropTypes.func.isRequired,
   title: PropTypes.string,
   saving: PropTypes.bool,
+  hasUnsavedChanges: PropTypes.bool,
 };
 
 export default StoryEditor;

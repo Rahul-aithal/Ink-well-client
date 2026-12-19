@@ -32,7 +32,7 @@ StoryImage.propTypes = { src: PropTypes.string, alt: PropTypes.string, className
 
 function StoryCardFeat({ id, title, avatar, description, genre }) {
   const navigate = useNavigate();
-  const open = () => navigate("/view-story", { state: { storyId: id } });
+  const open = () => navigate(`/story/${id}`);
   return (
     <article
       role="link"

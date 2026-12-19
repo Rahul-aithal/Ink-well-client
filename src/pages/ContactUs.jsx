@@ -1,3 +1,4 @@
+import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { useState } from "react";
 import Button from "../components/ui/button";
 import { Input, LabelInputContainer } from "../components/ui/input";
@@ -7,6 +8,7 @@ import { Card, PageHeader } from "../components/ui/page";
 const CONTACT_EMAIL = "aithalrahul34@gmail.com";
 
 const ContactUs = () => {
+  useDocumentTitle("Contact");
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
 

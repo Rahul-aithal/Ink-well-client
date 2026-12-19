@@ -19,6 +19,7 @@ const AboutUs = lazy(() => import("./pages/AboutUs.jsx"));
 const ContactUs = lazy(() => import("./pages/ContactUs.jsx"));
 const NewsUpdates = lazy(() => import("./pages/NewsUpates.jsx"));
 const ViewStory = lazy(() => import("./pages/ViewStory.jsx"));
+const NotFound = lazy(() => import("./pages/NotFound.jsx"));
 import { initAnalytics } from "./lib/analytics.js";
 
 initAnalytics();
@@ -27,6 +28,7 @@ const router = createBrowserRouter([
   {
     path: "/",
     element: <App />,
+    errorElement: <NotFound />,
     children: [
       {
         path: "/",
@@ -63,6 +65,14 @@ const router = createBrowserRouter([
         element: (
           <AuthProvider authentication={true}>
             <Story />
+          </AuthProvider>
+        ),
+      },
+      {
+        path: "/story/:storyId",
+        element: (
+          <AuthProvider authentication={true}>
+            <ViewStory />
           </AuthProvider>
         ),
       },
@@ -109,6 +119,10 @@ const router = createBrowserRouter([
       {
         path: "/new-upadates",
         element: <NewsUpdates />,
+      },
+      {
+        path: "*",
+        element: <NotFound />,
       },
     ],
   },

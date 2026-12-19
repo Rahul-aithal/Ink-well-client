@@ -124,7 +124,7 @@ const StoryCard = ({ story, onDeleted }) => {
             </>
           ) : (
             <>
-              <Button size="sm" variant="empty" onClick={() => navigate("/view-story", { state: { storyId: story._id } })}>
+              <Button size="sm" variant="empty" onClick={() => navigate(`/story/${story._id}`)}>
                 Read
               </Button>
               <Button size="sm" onClick={() => navigate("/edit-stories", { state: { story } })}>

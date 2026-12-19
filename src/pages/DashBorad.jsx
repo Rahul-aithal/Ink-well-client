@@ -1,3 +1,4 @@
+import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { useCallback, useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router";
@@ -18,6 +19,7 @@ const query = {
 };
 
 function DashBorad() {
+  useDocumentTitle("Dashboard");
   const [stories, setStoriesState] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);

@@ -1,3 +1,4 @@
+import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { getUserHistory } from "../apis/user";
@@ -8,6 +9,7 @@ import Button from "../components/ui/button";
 import { PageHeader } from "../components/ui/page";
 
 const UserStories = () => {
+  useDocumentTitle("Your stories");
   const navigate = useNavigate();
   const [selectedGenre, setSelectedGenre] = useState("All");
   const [selectedStatus, setSelectedStatus] = useState("All");

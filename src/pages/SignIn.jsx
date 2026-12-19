@@ -6,12 +6,15 @@ import Button from "../components/ui/button";
 import AuthCard from "../components/AuthCard";
 import { useDispatch } from "react-redux";
 import { login } from "../store/AuthSlice";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
+import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { signIn } from "../apis/auth";
 import { identifyUser } from "../lib/analytics";
 
 export function SigninForm() {
   const navigate = useNavigate();
+  const location = useLocation();
+  useDocumentTitle("Sign in");
   const dispatch = useDispatch();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -44,7 +47,7 @@ export function SigninForm() {
         identifyUser(user);
         setEmail("");
         setPassword("");
-        navigate("/dashboard");
+        navigate(location.state?.from || "/dashboard", { replace: true });
       }
     } catch (error) {
       if (error.response) {

@@ -1,3 +1,4 @@
+import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Label } from "../components/ui/label";
@@ -9,6 +10,7 @@ import { signUp } from "../apis/auth";
 import { createToast } from "../lib/utils";
 
 export function SignupForm() {
+  useDocumentTitle("Sign up");
   const navigate = useNavigate();
   const [userName, setUserName] = useState("");
   const [email, setEmail] = useState("");

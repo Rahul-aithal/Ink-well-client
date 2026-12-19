@@ -1,3 +1,4 @@
+import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { useEffect, useState } from "react";
 import { Input, LabelInputContainer } from "../components/ui/input";
 import { Label } from "../components/ui/label";
@@ -8,6 +9,7 @@ import { getAllStories } from "../apis/story";
 import { createToast } from "../lib/utils";
 
 function Story() {
+  useDocumentTitle("Write");
   const [searchValue, setSearchValue] = useState("");
   const [errorValue, setErrorValue] = useState("");
   const [loading, setLoading] = useState(false);

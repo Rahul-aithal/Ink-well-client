@@ -1,3 +1,4 @@
+import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { useCallback, useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router";
@@ -31,6 +32,7 @@ const steps = [
 ];
 
 export function Home() {
+  useDocumentTitle(null);
   const isSignedIn = useSelector((state) => state.auth.status);
   const navigate = useNavigate();
   const dispatch = useDispatch();

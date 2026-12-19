@@ -1,3 +1,4 @@
+import { useDocumentTitle } from "../lib/useDocumentTitle";
 import PropTypes from "prop-types";
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
@@ -65,6 +66,7 @@ EditableField.propTypes = {
 };
 
 function UserSettings() {
+  useDocumentTitle("Settings");
   const theme = useSelector((state) => state.theme.theme);
   const dispatch = useDispatch();
   const [username, setUsername] = useState("");

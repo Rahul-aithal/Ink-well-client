@@ -1,3 +1,4 @@
+import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { getUserByUsername } from "../apis/user.js";
@@ -25,6 +26,8 @@ function EditStory() {
   const navigate = useNavigate();
   const [storyId, setStroyId] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [savedStory, setSavedStory] = useState("");
+  useDocumentTitle(title ? `Editing ${title}` : "Editor");
 
   useEffect(() => {
     const story = location.state?.story;
@@ -34,6 +37,7 @@ function EditStory() {
 
     if (story) {
       setStory(story.story);
+      setSavedStory(story.story || "");
       setTitle(story.title);
       setGenre(story.genre);
       setOwners(story.owners);
@@ -84,6 +88,7 @@ function EditStory() {
           try {
             const response = await updateStory(storyId, story);
             if (response.status === 200) {
+              setSavedStory(story);
               createToast("Story updated successfully!", "success");
               navigate("/your-stories");
             }
@@ -126,6 +131,7 @@ function EditStory() {
             image: fileData,
           });
           if (response.data.success) {
+            setSavedStory(story);
             createToast("Story saved successfully!", "success");
           }
 
@@ -159,6 +165,31 @@ function EditStory() {
       setSaving(false);
     }
   };
+
+  const hasUnsavedChanges = story !== savedStory;
+
+  // Warn before closing the tab with unsaved writing.
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    const warn = (e) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [hasUnsavedChanges]);
+
+  // Ctrl+S / Cmd+S saves.
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        if (!saving) handleSave();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   const handleChangeEditable = () => {
     setIsEditable((prevState) => !prevState);
@@ -229,6 +260,7 @@ function EditStory() {
         handleSave={handleSave}
         title={title}
         saving={saving}
+        hasUnsavedChanges={hasUnsavedChanges}
       />
     </div>
   );

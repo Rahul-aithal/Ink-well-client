@@ -1,3 +1,4 @@
+import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { PageHeader } from "../components/ui/page";
 
 const updates = [
@@ -34,6 +35,7 @@ const updates = [
 ];
 
 const NewsUpdates = () => {
+  useDocumentTitle("What's new");
   return (
     <div>
       <PageHeader
