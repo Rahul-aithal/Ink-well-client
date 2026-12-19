@@ -17,7 +17,7 @@ const toggleIsopen=()=>{
           
           className="inline-flex justify-center items-center w-full rounded-md   shadow-sm px-4 py-2 bg-transparent text-sm font-medium text-gray-700 dark:text-gray-50 dark:hover:bg-gray-900 hover:bg-gray-50 focus:outline-none focus:ring-none"
           type="button"
-          aria-expanded="true"
+          aria-expanded={isOpen}
           aria-haspopup="true"
         >
           {heading}

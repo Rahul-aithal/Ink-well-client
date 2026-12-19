@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router";
 import { getAllStories } from "../apis/story";
-import StoryCardFeat from "../components/StoryCardFeat";
+import StoriesGrid from "../components/StoriesGrid";
 import Button from "../components/ui/button";
 import { InfiniteMovingCards } from "../components/ui/infinite-moving-cards";
 import { createToast } from "../lib/utils";
@@ -64,22 +64,33 @@ export function Home() {
   );
   const [topThreedStories, setTopThreedStories] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
   const soterdSotries = useSelector((state) => state.story.stories);
 
-  useEffect(() => {
+  const loadStories = useCallback(() => {
     setLoading(true);
-    if (soterdSotries && soterdSotries.length === 3) {
-      setTopThreedStories(soterdSotries);
-      setLoading(false);
+    setError(false);
+    getAllStories(query)
+      .then((response) => {
+        const stories = response.data?.data?.stories || [];
+        setTopThreedStories(stories);
+        dispatch(setStories({ stories }));
+      })
+      .catch((err) => {
+        setError(true);
+        createToast(err.message, "error");
+      })
+      .finally(() => setLoading(false));
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (soterdSotries && soterdSotries.length >= 3) {
+      setTopThreedStories(soterdSotries.slice(0, 3));
     } else {
-      getAllStories(query)
-        .then((response) => {
-          setTopThreedStories(response.data.data.stories);
-          dispatch(setStories({ stories: response.data.data.stories }));
-        })
-        .catch((err) => createToast(err.message, "error"))
-        .finally(() => setLoading(false));
+      loadStories();
     }
+    // Load once on mount; cached stories are reused when present.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
     <div className="flex flex-col items-center gap-5 justify-around py-3 px-2 md:px-10">
@@ -108,25 +119,15 @@ export function Home() {
         <h1 className="text-lg md:text-xl font-extrabold text-center md:text-left">
           Featured Stories
         </h1>
-        <div className="grid grid-cols-1 md:grid-cols-1 lg:grid-cols-3 gap-2 place-items-center">
-          {loading ? (
-            // Simple loading message without animation
-            <div className="flex flex-col space-y-4 p-5">
-              {[...Array(3)].map((_, index) => (
-                <div
-                  key={index}
-                  className="animate-pulse bg-gray-300 dark:bg-gray-700 h-48 w-full rounded-xl"
-                />
-              ))}
-            </div>
-          ) : topThreedStories.length > 0 ? (
-            topThreedStories.map((story) => (
-
-              <StoryCardFeat  avatar={story.avatar} description={story.description} id={story._id} title={story.title}/>
-            ))
-          ) : (
-            <p className="text-center text-gray-500">No stories available</p>
-          )}
+        <div className="mt-4">
+          <StoriesGrid
+            loading={loading}
+            error={error}
+            stories={topThreedStories}
+            skeletons={3}
+            onRetry={loadStories}
+            className="grid-cols-1 md:grid-cols-2 lg:grid-cols-3"
+          />
         </div>
       </div>
       {/* Stories Preview Ends */}
@@ -141,7 +142,7 @@ export function Home() {
             onClick={() => navigate("/sign-in")}
             className={"rounded-2xl h-10 min-w-24 text-xs my-0 mx-1"}
           >
-            Sing In
+            Sign In
           </Button>
 
           <Button

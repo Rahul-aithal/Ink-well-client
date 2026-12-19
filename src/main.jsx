@@ -31,8 +31,11 @@ const router = createBrowserRouter([
       },
       {
         path: "/dashboard",
-
-        element: <DashBorad />,
+        element: (
+          <AuthProvider authentication={true}>
+            <DashBorad />
+          </AuthProvider>
+        ),
       },
       {
         path: "/sign-up",
