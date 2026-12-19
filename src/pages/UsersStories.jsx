@@ -1,11 +1,16 @@
-// pages/UserStories.js
+import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router";
 import { getUserHistory } from "../apis/user";
 import StatusDropdown from "../components/StatusDropdown";
 import GenreDropdown from "../components/GenreDropdown";
 import StoryCard from "../components/StoryCard";
+import Button from "../components/ui/button";
+import { PageHeader } from "../components/ui/page";
 
 const UserStories = () => {
+  useDocumentTitle("Your stories");
+  const navigate = useNavigate();
   const [selectedGenre, setSelectedGenre] = useState("All");
   const [selectedStatus, setSelectedStatus] = useState("All");
   const [stories, setStories] = useState([]);
@@ -22,7 +27,7 @@ const UserStories = () => {
           setStories(response.data.data.storyHistory || []);
         }
       } catch (err) {
-        setError("Failed to load stories.");
+        setError("Couldn't load your stories. Please try again.");
       } finally {
         setLoading(false);
       }
@@ -31,8 +36,7 @@ const UserStories = () => {
     fetchUserStories();
   }, []);
 
-  // Filter for display only. Writing the filtered list back into `stories`
-  // looped forever and lost stories once a filter was picked.
+  // Filter for display only, so changing a filter never loses stories.
   const visibleStories = useMemo(() => {
     let filteredStories = stories;
 
@@ -51,33 +55,53 @@ const UserStories = () => {
     return filteredStories;
   }, [selectedGenre, selectedStatus, stories]);
 
+  const handleDeleted = (id) => setStories((prev) => prev.filter((story) => story._id !== id));
+
   return (
     <div>
-      <header className="flex flex-col md:flex-row items-center justify-between px-5 py-2 sticky mb-4 z-10 shadow-sm  dark:text-gray-100">
-        <h1 className="text-xl font-medium translate-x-5">My Stories</h1>
-        <div className="flex flex-col md:flex-row items-center gap-4 mt-2 md:mt-0">
-          <StatusDropdown
-            selectedStatus={selectedStatus}
-            handleStatusSelection={setSelectedStatus}
-          />
-          <GenreDropdown
-            selectedGenre={selectedGenre}
-            handleGenreSelection={setSelectedGenre}
-          />
-        </div>
-      </header>
+      <PageHeader
+        title="Your stories"
+        description="Stories you've started or joined."
+        actions={<Button onClick={() => navigate("/create-join-story")}>New story</Button>}
+      />
 
-      <section className="m-3 p-3 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 ease-in-out delay-150 ">
-        {loading && <p>Loading stories...</p>}
-        {!loading && error && <p>{error}</p>}
-        {!loading &&
-          !error &&
-          (visibleStories.length > 0
-            ? visibleStories.map((story) => (
-                <StoryCard key={story._id} story={story} />
-              ))
-            : <p className="text-gray-500">No stories available</p>)}
-      </section>
+      <div className="mb-6 flex flex-wrap items-center gap-4">
+        <StatusDropdown selectedStatus={selectedStatus} handleStatusSelection={setSelectedStatus} />
+        <GenreDropdown selectedGenre={selectedGenre} handleGenreSelection={setSelectedGenre} />
+      </div>
+
+      {loading && (
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-80 animate-pulse rounded-2xl bg-zinc-200 dark:bg-zinc-800" />
+          ))}
+        </div>
+      )}
+
+      {!loading && error && (
+        <p className="rounded-2xl border border-dashed border-zinc-300 px-4 py-10 text-center text-sm text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
+          {error}
+        </p>
+      )}
+
+      {!loading && !error && visibleStories.length === 0 && (
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-zinc-300 px-4 py-12 text-center dark:border-zinc-700">
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            {stories.length === 0 ? "You haven't written any stories yet." : "No stories match these filters."}
+          </p>
+          {stories.length === 0 && (
+            <Button onClick={() => navigate("/create-join-story")}>Start your first story</Button>
+          )}
+        </div>
+      )}
+
+      {!loading && !error && visibleStories.length > 0 && (
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {visibleStories.map((story) => (
+            <StoryCard key={story._id} story={story} onDeleted={handleDeleted} />
+          ))}
+        </div>
+      )}
     </div>
   );
 };

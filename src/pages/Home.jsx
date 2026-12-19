@@ -1,43 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useDocumentTitle } from "../lib/useDocumentTitle";
+import { useCallback, useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router";
 import { getAllStories } from "../apis/story";
 import StoriesGrid from "../components/StoriesGrid";
 import Button from "../components/ui/button";
-import { InfiniteMovingCards } from "../components/ui/infinite-moving-cards";
 import { createToast } from "../lib/utils";
 import { setStories } from "../store/storySlice";
 
-const testimonials = [
-  {
-    quote:
-      "The only limit to our realization of tomorrow is our doubts of today.",
-    name: "Franklin D. Roosevelt",
-    title: "32nd President of the United States",
-  },
-  {
-    quote:
-      "In the end, we will remember not the words of our enemies, but the silence of our friends.",
-    name: "Martin Luther King Jr.",
-    title: "Civil Rights Leader",
-  },
-  {
-    quote:
-      "Success is not final, failure is not fatal: It is the courage to continue that counts.",
-    name: "Winston Churchill",
-    title: "Former British Prime Minister",
-  },
-  {
-    quote: "The best way to predict the future is to invent it.",
-    name: "Alan Kay",
-    title: "Computer Scientist",
-  },
-  {
-    quote: "Life is what happens when you're busy making other plans.",
-    name: "John Lennon",
-    title: "Musician, The Beatles",
-  },
-];
 const query = {
   search: "all",
   limit: 3,
@@ -46,26 +16,30 @@ const query = {
   username: "",
 };
 
+const steps = [
+  {
+    title: "Start a story",
+    text: "Give it a title and a short description, then write the opening in Markdown.",
+  },
+  {
+    title: "Invite co-writers",
+    text: "Add other writers by username and choose whether they can edit.",
+  },
+  {
+    title: "Write it together",
+    text: "Everyone builds on the same story, in one place.",
+  },
+];
+
 export function Home() {
-  const isSignined = useSelector((state) => state.auth.status);
+  useDocumentTitle(null);
+  const isSignedIn = useSelector((state) => state.auth.status);
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const InfiniteReviews = useMemo(
-    () => (
-      <div className="w-[20rem] md:w-full h-[40rem] rounded-md flex flex-col antialiased bg-white dark:bg-transparent dark:bg-grid-white/[0.05] items-center justify-center relative overflow-hidden ">
-        <InfiniteMovingCards
-          items={testimonials}
-          direction="right"
-          speed="fast"
-        />
-      </div>
-    ),
-    []
-  );
-  const [topThreedStories, setTopThreedStories] = useState([]);
+  const [topStories, setTopStories] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
-  const soterdSotries = useSelector((state) => state.story.stories);
+  const cachedStories = useSelector((state) => state.story.stories);
 
   const loadStories = useCallback(() => {
     setLoading(true);
@@ -73,7 +47,7 @@ export function Home() {
     getAllStories(query)
       .then((response) => {
         const stories = response.data?.data?.stories || [];
-        setTopThreedStories(stories);
+        setTopStories(stories);
         dispatch(setStories({ stories }));
       })
       .catch((err) => {
@@ -84,74 +58,103 @@ export function Home() {
   }, [dispatch]);
 
   useEffect(() => {
-    if (soterdSotries && soterdSotries.length >= 3) {
-      setTopThreedStories(soterdSotries.slice(0, 3));
+    if (cachedStories && cachedStories.length >= 3) {
+      setTopStories(cachedStories.slice(0, 3));
     } else {
       loadStories();
     }
     // Load once on mount; cached stories are reused when present.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
   return (
-    <div className="flex flex-col items-center gap-5 justify-around py-3 px-2 md:px-10">
-      {/* Heading Starts  */}
-      <div className="text-center flex flex-col items-center">
-        <h1 className="text-lg md:text-xl font-extrabold dark:text-white my-2">
-          Welcome to Ink Well
+    <div className="flex flex-col gap-16">
+      {/* Hero */}
+      <section className="flex flex-col items-center py-6 text-center sm:py-12">
+        <span className="mb-4 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+          Collaborative storytelling
+        </span>
+        <h1 className="max-w-2xl text-4xl font-extrabold tracking-tight text-zinc-900 dark:text-white sm:text-5xl">
+          Write stories together with writers everywhere
         </h1>
-        <p className="text-xs md:text-sm text-gray-600 my-2 dark:text-gray-300">
-          Collaborate with writers around the world and create amazing stories
-          together
+        <p className="mt-4 max-w-xl text-base text-zinc-600 dark:text-zinc-400 sm:text-lg">
+          Start a story, invite co-writers and build it together. Markdown keeps the formatting
+          simple.
         </p>
-        <Button
-          onClick={() =>
-            isSignined ? navigate("/dashboard") : navigate("/sign-up")
-          }
-          className="rounded-lg text-xs h-10 my-2 py-3 max-w-24"
-        >
-          Get Started
-        </Button>
-      </div>
-      {/* Heading Ends  */}
-
-      {/* Stories Preview Starts */}
-      <div className="w-full">
-        <h1 className="text-lg md:text-xl font-extrabold text-center md:text-left">
-          Featured Stories
-        </h1>
-        <div className="mt-4">
-          <StoriesGrid
-            loading={loading}
-            error={error}
-            stories={topThreedStories}
-            skeletons={3}
-            onRetry={loadStories}
-            className="grid-cols-1 md:grid-cols-2 lg:grid-cols-3"
-          />
-        </div>
-      </div>
-      {/* Stories Preview Ends */}
-
-      {/* Quick Reviews */}
-      {/* <div className="w-full">{InfiniteReviews}</div>*/}
-      {/* Quick Reviews */}
-
-      {!isSignined && (
-        <div className="flex gap-5">
-          <Button
-            onClick={() => navigate("/sign-in")}
-            className={"rounded-2xl h-10 min-w-24 text-xs my-0 mx-1"}
-          >
-            Sign In
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <Button size="lg" onClick={() => navigate(isSignedIn ? "/create-join-story" : "/sign-up")}>
+            {isSignedIn ? "Start writing" : "Get started"}
           </Button>
-
           <Button
-            onClick={() => navigate("/sign-up")}
-            className={"rounded-2xl h-10 min-w-24 text-xs my-0 mx-1"}
+            size="lg"
+            variant="empty"
+            onClick={() =>
+              document.getElementById("featured")?.scrollIntoView({ behavior: "smooth" })
+            }
           >
-            Sign Up
+            Read stories
           </Button>
         </div>
+      </section>
+
+      {/* Featured stories */}
+      <section id="featured" className="scroll-mt-24">
+        <div className="mb-5 flex items-end justify-between">
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight">Featured stories</h2>
+            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+              A few stories from the community.
+            </p>
+          </div>
+        </div>
+        <StoriesGrid
+          loading={loading}
+          error={error}
+          stories={topStories}
+          skeletons={3}
+          onRetry={loadStories}
+          className="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+        />
+      </section>
+
+      {/* How it works */}
+      <section>
+        <h2 className="mb-5 text-2xl font-bold tracking-tight">How it works</h2>
+        <ol className="grid gap-5 sm:grid-cols-3">
+          {steps.map((step, index) => (
+            <li
+              key={step.title}
+              className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"
+            >
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-900 text-sm font-semibold text-white dark:bg-white dark:text-zinc-900">
+                {index + 1}
+              </span>
+              <h3 className="mt-4 font-semibold">{step.title}</h3>
+              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{step.text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {!isSignedIn && (
+        <section className="flex flex-col items-center gap-4 rounded-2xl bg-zinc-900 px-6 py-10 text-center text-white dark:bg-white dark:text-zinc-900">
+          <h2 className="text-2xl font-bold tracking-tight">Ready to write your first story?</h2>
+          <div className="flex gap-3">
+            <Button
+              className="bg-white text-zinc-900 hover:bg-zinc-200 dark:bg-zinc-900 dark:text-white dark:hover:bg-zinc-700"
+              onClick={() => navigate("/sign-up")}
+            >
+              Create an account
+            </Button>
+            <Button
+              variant="ghost"
+              className="text-white hover:bg-white/10 dark:text-zinc-900 dark:hover:bg-zinc-900/10"
+              onClick={() => navigate("/sign-in")}
+            >
+              Sign in
+            </Button>
+          </div>
+        </section>
       )}
     </div>
   );

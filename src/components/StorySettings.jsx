@@ -1,67 +1,66 @@
-import React from 'react';
+import PropTypes from "prop-types";
 import { Label } from "./ui/label";
 import { Input, LabelInputContainer } from "./ui/input";
 
-
-
-const StorySettings = ({
-  title,
-  setTitle,
-  genre,
-  setGenre,
-  isEditable,
-  handleChangeEditable,
-}) => {
+const StorySettings = ({ title, setTitle, genre, setGenre, isEditable, handleChangeEditable }) => {
   return (
-    <section className="w-full">
-      <h1 className="text-xl mb-4">Story Settings</h1>
-      <div className="m-2 mt-5 flex flex-col gap-2">
-        <LabelInputContainer className="mb-4">
-          <Label htmlFor="title">Title</Label>
-          <Input
-            id="title"
-            placeholder="Story title"
-            value={title}
-            type="text"
-            onChange={(e) => setTitle(e.target.value)}
+    <section className="flex w-full flex-col gap-4">
+      <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+        Details
+      </h2>
+      <LabelInputContainer>
+        <Label htmlFor="title">Title</Label>
+        <Input
+          id="title"
+          placeholder="Story title"
+          value={title || ""}
+          type="text"
+          onChange={(e) => setTitle(e.target.value)}
+        />
+      </LabelInputContainer>
+      <LabelInputContainer>
+        <Label htmlFor="genre">Genre</Label>
+        <Input
+          id="genre"
+          placeholder="Fantasy, Mystery..."
+          value={genre || ""}
+          onChange={(e) => setGenre(e.target.value)}
+          type="text"
+        />
+      </LabelInputContainer>
+      <label className="flex cursor-pointer items-center justify-between gap-3">
+        <span className="text-sm font-medium text-zinc-800 dark:text-zinc-200">Co-writers can edit</span>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={isEditable}
+          onChange={handleChangeEditable}
+          className="peer sr-only"
+        />
+        <span
+          className={`relative h-6 w-11 shrink-0 rounded-full transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-zinc-400 ${
+            isEditable ? "bg-zinc-900 dark:bg-white" : "bg-zinc-300 dark:bg-zinc-700"
+          }`}
+          aria-hidden="true"
+        >
+          <span
+            className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform dark:bg-zinc-900 ${
+              isEditable ? "translate-x-5" : "translate-x-0"
+            }`}
           />
-        </LabelInputContainer>
-        <LabelInputContainer className="mb-4">
-          <Label htmlFor="genre">Genre</Label>
-          <Input
-            id="genre"
-            placeholder="Story genre"
-            value={genre}
-            onChange={(e) => setGenre(e.target.value)}
-            type="text"
-          />
-        </LabelInputContainer>
-        <label className="flex items-center cursor-pointer m-3">
-          <span className="mr-3">Participants can edit</span>
-          <div className="relative transition-all ease-in-out">
-            <input
-              type="checkbox"
-              checked={isEditable}
-              onChange={handleChangeEditable}
-              className="sr-only"
-            />
-            <div
-              className={`block w-12 h-6 rounded-full delay-100 ${
-                isEditable ? "bg-gray-800" : "bg-gray-300"
-              }`}
-            >
-              <div
-                className={`absolute left-1 top-1 delay-100 bg-white w-4 h-4 rounded-full transition-transform transform ${
-                  isEditable ? "translate-x-6" : "translate-x-0"
-                }`}
-              />
-            </div>
-          </div>
-        </label>
-      </div>
+        </span>
+      </label>
     </section>
   );
 };
 
-export default StorySettings;
+StorySettings.propTypes = {
+  title: PropTypes.string,
+  setTitle: PropTypes.func.isRequired,
+  genre: PropTypes.string,
+  setGenre: PropTypes.func.isRequired,
+  isEditable: PropTypes.bool,
+  handleChangeEditable: PropTypes.func.isRequired,
+};
 
+export default StorySettings;

@@ -1,143 +1,123 @@
+import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Label } from "../components/ui/label";
 import { Input, LabelInputContainer } from "../components/ui/input";
-import { BottomGradient } from "../components/ui/button";
+import Button from "../components/ui/button";
+import AuthCard from "../components/AuthCard";
 import { useNavigate } from "react-router";
 import { signUp } from "../apis/auth";
+import { createToast } from "../lib/utils";
 
 export function SignupForm() {
+  useDocumentTitle("Sign up");
   const navigate = useNavigate();
   const [userName, setUserName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [errors, setErrors] = useState({
-    userName: "",
-    email: "",
-    password: "",
-  });
+  const [errors, setErrors] = useState({ userName: "", email: "", password: "" });
   const [submissionError, setSubmissionError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const validateEmail = (email) => {
-    const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return regex.test(email);
-  };
+  const validateEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     const newErrors = { userName: "", email: "", password: "" };
 
-    if (!userName) newErrors.userName = "User name is required.";
+    if (!userName.trim()) newErrors.userName = "Username is required.";
     if (!email) newErrors.email = "Email is required.";
-    else if (!validateEmail(email)) newErrors.email = "Invalid email format.";
+    else if (!validateEmail(email)) newErrors.email = "Enter a valid email address.";
     if (!password) newErrors.password = "Password is required.";
 
-    if (Object.values(newErrors).some((error) => error)) {
-      setErrors(newErrors);
-      return;
-    }
+    setErrors(newErrors);
+    if (Object.values(newErrors).some((error) => error)) return;
 
+    setSubmitting(true);
+    setSubmissionError("");
     try {
-      const formData = {
-        username: userName,
-        email,
-        password,
-      };
-
-      const response = await signUp(formData);
-
-      // Handle successful response
-
+      const response = await signUp({ username: userName.trim(), email, password });
       if (response.data.success) {
+        createToast("Account created. Sign in to start writing.", "success");
         navigate("/sign-in");
       }
-      // Clear form fields and errors on success
-      setUserName("");
-      setEmail("");
-      setPassword("");
-      setErrors({ userName: "", email: "", password: "" });
-      setSubmissionError("");
     } catch (error) {
-      // Handle error response
-      if (error.response && error.response.data) {
-        setSubmissionError(
-          error.response.data.message || "An error occurred during submission."
-        );
+      if (error.response?.data) {
+        setSubmissionError(error.response.data.message || "Something went wrong. Please try again.");
       } else {
-        setSubmissionError("An unexpected error occurred.");
+        setSubmissionError("Couldn't reach the server. It may be waking up, so try again in a minute.");
       }
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="max-w-md w-full mx-auto rounded-none md:rounded-2xl p-4 md:p-8 shadow-input bg-white dark:bg-black">
-      <h2 className="font-bold text-xl text-neutral-800 dark:text-neutral-200">
-        Welcome to Ink Well
-      </h2>
-      <p className="text-neutral-600 text-sm max-w-sm mt-2 dark:text-neutral-300">
-        Login to Ink Well by creating an account as we don&apos;t have a
-        third-party login flow yet.
-      </p>
-
-      <form className="my-8" onSubmit={handleSubmit}>
-        <div className="flex flex-col md:flex-row space-y-2 md:space-y-0 md:space-x-2 mb-4">
-          <LabelInputContainer className="mb-4">
-            <Label htmlFor="user-name">User Name</Label>
-            <Input
-              id="user-name"
-              placeholder="Tyler"
-              type="text"
-              value={userName}
-              onChange={(e) => setUserName(e.target.value)}
-            />
-            {errors.userName && (
-              <p className="text-red-500 text-xs mt-1">{errors.userName}</p>
-            )}
-          </LabelInputContainer>
-        </div>
-        <LabelInputContainer className="mb-4">
-          <Label htmlFor="email">Email Address</Label>
+    <AuthCard
+      title="Create your account"
+      subtitle="Sign up with your email to start writing stories."
+      footer={
+        <>
+          Already have an account?{" "}
+          <Link to="/sign-in" className="font-medium text-zinc-900 underline underline-offset-4 dark:text-white">
+            Sign in
+          </Link>
+        </>
+      }
+    >
+      <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
+        <LabelInputContainer>
+          <Label htmlFor="user-name">Username</Label>
+          <Input
+            id="user-name"
+            placeholder="tyler"
+            type="text"
+            autoComplete="username"
+            value={userName}
+            onChange={(e) => setUserName(e.target.value)}
+            aria-invalid={!!errors.userName}
+          />
+          {errors.userName && <p className="text-xs text-red-600 dark:text-red-400">{errors.userName}</p>}
+        </LabelInputContainer>
+        <LabelInputContainer>
+          <Label htmlFor="email">Email</Label>
           <Input
             id="email"
-            placeholder="projectmayhem@fc.com"
+            placeholder="you@example.com"
             type="email"
             name="email"
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            aria-invalid={!!errors.email}
           />
-          {errors.email && (
-            <p className="text-red-500 text-xs mt-1">{errors.email}</p>
-          )}
+          {errors.email && <p className="text-xs text-red-600 dark:text-red-400">{errors.email}</p>}
         </LabelInputContainer>
-        <LabelInputContainer className="mb-4">
+        <LabelInputContainer>
           <Label htmlFor="password">Password</Label>
           <Input
             id="password"
             placeholder="••••••••"
             type="password"
             name="password"
-            autoComplete="password"
+            autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            aria-invalid={!!errors.password}
           />
-          {errors.password && (
-            <p className="text-red-500 text-xs mt-1">{errors.password}</p>
-          )}
+          {errors.password && <p className="text-xs text-red-600 dark:text-red-400">{errors.password}</p>}
         </LabelInputContainer>
 
         {submissionError && (
-          <p className="text-red-500 text-xs mt-1">{submissionError}</p>
+          <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300" role="alert">
+            {submissionError}
+          </p>
         )}
 
-        <button
-          className="bg-gradient-to-br relative group/btn from-black dark:from-zinc-900 dark:to-zinc-900 to-neutral-600 block dark:bg-zinc-800 w-full text-white rounded-md h-10 font-medium shadow-[0px_1px_0px_0px_#ffffff40_inset,0px_-1px_0px_0px_#ffffff40_inset] dark:shadow-[0px_1px_0px_0px_var(--zinc-800)_inset,0px_-1px_0px_0px_var(--zinc-800)_inset]"
-          type="submit"
-        >
-          Sign up &rarr;
-          <BottomGradient />
-        </button>
+        <Button type="submit" className="mt-2 w-full" loading={submitting}>
+          Create account
+        </Button>
       </form>
-      <div className="bg-gradient-to-r from-transparent via-neutral-300 dark:via-neutral-700 to-transparent my-8 h-[1px] w-full" />
-    </div>
+    </AuthCard>
   );
 }

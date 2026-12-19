@@ -1,33 +1,32 @@
 import PropTypes from "prop-types";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
+// authentication=true: page needs sign-in. false: page is for signed-out visitors.
 const AuthProvider = ({ children, authentication = true }) => {
-  const [loader, setLoader] = useState(true);
-  const authstatus = useSelector((state) => state.auth.status);
+  const authStatus = useSelector((state) => state.auth.status);
   const navigate = useNavigate();
+  const location = useLocation();
+  const allowed = authentication === authStatus;
+
   useEffect(() => {
-    if (authentication && authentication !== authstatus) {
-      navigate("/sign-in");
-    } else if (!authentication && authentication !== authstatus) {
-      navigate("/");
+    if (allowed) return;
+    if (authentication) {
+      // Come back here after signing in.
+      navigate("/sign-in", { replace: true, state: { from: location.pathname + location.search } });
+    } else {
+      navigate(location.state?.from || "/dashboard", { replace: true });
     }
-    setLoader(false);
-  }, [navigate, authentication, authstatus]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allowed, authentication, navigate]);
 
-  AuthProvider.propTypes = {
-    children: PropTypes.node.isRequired,
-    authentication: PropTypes.bool,
-  };
+  return allowed ? <>{children}</> : null;
+};
 
-  return loader ? (
-    <>
-      <p>I am not able to verify</p>
-    </>
-  ) : (
-    <>{children}</>
-  );
+AuthProvider.propTypes = {
+  children: PropTypes.node.isRequired,
+  authentication: PropTypes.bool,
 };
 
 export default AuthProvider;

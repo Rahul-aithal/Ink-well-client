@@ -1,32 +1,36 @@
+import PropTypes from "prop-types";
 
+const ParticipantsList = ({ owners = [] }) => {
+  // Owners can arrive as full user objects or as bare ids.
+  const named = owners.filter((owner) => owner?.username);
 
-const ParticipantsList = ({ owners }) => {
   return (
-    <section className="p-2 w-full">
-      <h2 className="text-xl mb-2">Participants</h2>
-      {owners?.length > 0 &&
-        owners.map((owner) => (
-          <div
-            key={owner._id}
-            className="flex items-center gap-2 justify-start max-w-28"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              className="size-6 text-black dark:text-white"
-            >
-              <path
-                fillRule="evenodd"
-                d="M7.5 6a4.5 4.5 0 1 1 9 0 4.5 4.5 0 0 1-9 0ZM3.751 20.105a8.25 8.25 0 0 1 16.498 0 .75.75 0 0 1-.437.695A18.683 18.683 0 0 1 12 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 0 1-.437-.695Z"
-                clipRule="evenodd"
-              />
-            </svg>
-            <p className="text-sm">{owner.username}</p>
-          </div>
-        ))}
+    <section className="w-full">
+      <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+        Co-writers
+      </h2>
+      {named.length > 0 ? (
+        <ul className="mt-3 flex flex-col gap-2">
+          {named.map((owner) => (
+            <li key={owner._id || owner.username} className="flex items-center gap-2 text-sm">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-zinc-200 text-xs font-semibold uppercase text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200">
+                {owner.username.slice(0, 1)}
+              </span>
+              {owner.username}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
+          {owners.length > 0
+            ? `${owners.length} co-writer${owners.length === 1 ? "" : "s"}`
+            : "No co-writers yet."}
+        </p>
+      )}
     </section>
   );
 };
+
+ParticipantsList.propTypes = { owners: PropTypes.array };
 
 export default ParticipantsList;

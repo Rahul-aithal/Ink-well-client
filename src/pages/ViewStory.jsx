@@ -1,13 +1,18 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { getStoryById } from "../apis/story";
 import ViewStoryComponent from "../components/ViewStory";
 function ViewStory() {
   const location = useLocation();
-  const storyId = location.state?.storyId; // Get the storyId from the navigation state
+  const navigate = useNavigate();
+  const params = useParams();
+  // /story/:storyId is shareable; /view-story with state is kept for old links.
+  const storyId = params.storyId || location.state?.storyId;
 
   const [story, setStory] = useState(null);
   const [error, setError] = useState("");
+  useDocumentTitle(story?.title || "Story");
 
   useEffect(() => {
     const fetchStory = async () => {
@@ -38,9 +43,9 @@ function ViewStory() {
   // which used to leave "Loading story..." on screen forever.
   if (!storyId || error) {
     return (
-      <div className="min-h-[60vh] p-6 flex flex-col gap-3 justify-center items-center text-center">
-        <p>{error || "Pick a story to read first."}</p>
-        <Link to="/" className="underline font-medium hover:font-bold">
+      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-center">
+        <p className="text-zinc-600 dark:text-zinc-400">{error || "Pick a story to read first."}</p>
+        <Link to="/" className="font-medium text-zinc-900 underline underline-offset-4 dark:text-white">
           Back to stories
         </Link>
       </div>
@@ -48,11 +53,23 @@ function ViewStory() {
   }
 
   return (
-    <div className="min-h-screen p-6 flex justify-center items-center ">
+    <div className="mx-auto max-w-3xl">
+      <button
+        type="button"
+        onClick={() => navigate(-1)}
+        className="mb-6 text-sm font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
+      >
+        ← Back
+      </button>
       {story ? (
         <ViewStoryComponent story={story.story} title={story.title} />
       ) : (
-        <p>Loading story...</p>
+        <div className="flex flex-col gap-4" aria-label="Loading story">
+          <div className="h-10 w-2/3 animate-pulse rounded-lg bg-zinc-200 dark:bg-zinc-800" />
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-4 w-full animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
+          ))}
+        </div>
       )}
     </div>
   );

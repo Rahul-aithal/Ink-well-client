@@ -5,11 +5,11 @@ import StoryCardFeat from "./StoryCardFeat";
 function StoriesGrid({ loading, error, stories, skeletons = 3, onRetry, className = "" }) {
   if (loading) {
     return (
-      <div className={`grid gap-4 w-full ${className}`}>
+      <div className={`grid w-full gap-5 ${className}`}>
         {[...Array(skeletons)].map((_, index) => (
           <div
             key={index}
-            className="animate-pulse bg-gray-300 dark:bg-gray-700 h-48 w-full rounded-xl"
+            className="h-72 w-full animate-pulse rounded-2xl bg-zinc-200 dark:bg-zinc-800"
           />
         ))}
       </div>
@@ -18,13 +18,13 @@ function StoriesGrid({ loading, error, stories, skeletons = 3, onRetry, classNam
 
   if (error) {
     return (
-      <div className="w-full text-center py-6 text-sm text-gray-600 dark:text-gray-300">
+      <div className="w-full rounded-2xl border border-dashed border-zinc-300 px-4 py-10 text-center text-sm text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
         <p>Couldn&apos;t load stories. The server may still be waking up.</p>
         {onRetry && (
           <button
             type="button"
             onClick={onRetry}
-            className="mt-3 underline font-medium hover:font-bold"
+            className="mt-3 font-medium text-zinc-900 underline underline-offset-4 dark:text-white"
           >
             Try again
           </button>
@@ -34,11 +34,15 @@ function StoriesGrid({ loading, error, stories, skeletons = 3, onRetry, classNam
   }
 
   if (!stories || stories.length === 0) {
-    return <p className="w-full text-center text-gray-500 py-6">No stories available</p>;
+    return (
+      <p className="w-full rounded-2xl border border-dashed border-zinc-300 px-4 py-10 text-center text-sm text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
+        No stories yet.
+      </p>
+    );
   }
 
   return (
-    <div className={`grid gap-4 w-full ${className}`}>
+    <div className={`grid w-full gap-5 ${className}`}>
       {stories.map((story) => (
         <StoryCardFeat
           key={story._id}
@@ -46,6 +50,7 @@ function StoriesGrid({ loading, error, stories, skeletons = 3, onRetry, classNam
           description={story.description}
           id={story._id}
           title={story.title}
+          genre={story.genre}
         />
       ))}
     </div>

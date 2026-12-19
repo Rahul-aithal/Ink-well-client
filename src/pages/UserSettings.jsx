@@ -1,268 +1,248 @@
-import { useEffect, useRef, useState } from "react";
+import { useDocumentTitle } from "../lib/useDocumentTitle";
+import PropTypes from "prop-types";
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import {
-  getUser,
-  updateEmail,
-  updatePassword,
-  updateUsername,
-} from "../apis/user";
+import { getUser, updateEmail, updatePassword, updateUsername } from "../apis/user";
 import Button from "../components/ui/button";
-import { Input } from "../components/ui/input";
+import { Input, LabelInputContainer } from "../components/ui/input";
 import { Label } from "../components/ui/label";
+import { Card, PageHeader } from "../components/ui/page";
 import { createToast } from "../lib/utils";
 import { changeTheme } from "../store/ThemeSlice";
 
+// One account field with its own Change / Save / Cancel.
+function EditableField({ id, label, type = "text", value, onSave }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => setDraft(value), [value]);
+
+  const save = async () => {
+    if (!draft.trim() || draft === value) return setEditing(false);
+    setSaving(true);
+    const ok = await onSave(draft.trim());
+    setSaving(false);
+    if (ok) setEditing(false);
+  };
+
+  return (
+    <div className="flex flex-col gap-2 border-b border-zinc-100 py-4 last:border-0 dark:border-zinc-800 sm:flex-row sm:items-end">
+      <LabelInputContainer className="flex-1">
+        <Label htmlFor={id}>{label}</Label>
+        <Input
+          id={id}
+          type={type}
+          value={editing ? draft : value}
+          disabled={!editing}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && save()}
+        />
+      </LabelInputContainer>
+      {editing ? (
+        <div className="flex gap-2">
+          <Button variant="ghost" onClick={() => { setDraft(value); setEditing(false); }} disabled={saving}>
+            Cancel
+          </Button>
+          <Button onClick={save} loading={saving}>
+            Save
+          </Button>
+        </div>
+      ) : (
+        <Button variant="empty" onClick={() => setEditing(true)}>
+          Change
+        </Button>
+      )}
+    </div>
+  );
+}
+
+EditableField.propTypes = {
+  id: PropTypes.string.isRequired,
+  label: PropTypes.string.isRequired,
+  type: PropTypes.string,
+  value: PropTypes.string.isRequired,
+  onSave: PropTypes.func.isRequired,
+};
+
 function UserSettings() {
+  useDocumentTitle("Settings");
   const theme = useSelector((state) => state.theme.theme);
   const dispatch = useDispatch();
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
-  const inputRefName = useRef(null);
-  const inputRefEmail = useRef(null);
+  const [loading, setLoading] = useState(true);
 
-  const [isChecked, setIsChecked] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [savingPassword, setSavingPassword] = useState(false);
 
-  const firstFetch = useRef(null);
   useEffect(() => {
-    if (!firstFetch) return;
-    // Fetch current user data
     const fetchUserData = async () => {
       try {
         const response = await getUser();
         if (response.data.success) {
-          setUsername(response.data.data.username);
-          setEmail(response.data.data.email);
+          setUsername(response.data.data.username || "");
+          setEmail(response.data.data.email || "");
         }
       } catch (error) {
         console.error("Failed to fetch user data:", error);
+        createToast("Couldn't load your account details", "error");
+      } finally {
+        setLoading(false);
       }
     };
-
     fetchUserData();
-  }, [firstFetch]);
+  }, []);
 
-  useEffect(() => {
-    setIsChecked(theme === "dark");
-  }, [theme]);
-
-  const handleUpdateUsername = async () => {
+  const saveUsername = async (next) => {
     try {
-      const username = inputRefName.current.value;
-      const response = await updateUsername(username);
-      if (response.data.succes) {
-        createToast("Username updated successfully!", "success");
-        inputRefName.current.setAttribute("disabled", true);
-      }
-    } catch (error) {
-      console.error("Failed to update username:", error);
-      createToast("Error updating username", "error");
-    }
-  };
-
-  const handleUpdateEmail = async () => {
-    try {
-      const email = inputRefEmail.current.value;
-      const response = await updateEmail(email);
+      const response = await updateUsername(next);
       if (response.data.success) {
-        createToast("Email updated successfully!", "success");
-        inputRefEmail.current.setAttribute("disabled", true);
+        setUsername(next);
+        createToast("Username updated", "success");
+        return true;
       }
     } catch (error) {
-      console.error("Failed to update email:", error);
-      createToast("Error updating email", "error");
+      createToast(error.response?.data?.message || "Couldn't update your username", "error");
     }
+    return false;
   };
 
-  const handleChangeName = (e) => {
-    if (
-      e.target.innerText === "Save" &&
-      !inputRefName.current.hasAttribute("disabled")
-    ) {
-      handleUpdateUsername();
-      e.target.innerText = "Change";
-      return;
+  const saveEmail = async (next) => {
+    try {
+      const response = await updateEmail(next);
+      if (response.data.success) {
+        setEmail(next);
+        createToast("Email updated", "success");
+        return true;
+      }
+    } catch (error) {
+      createToast(error.response?.data?.message || "Couldn't update your email", "error");
     }
-
-    if (
-      e.target.innerText === "Change" &&
-      inputRefName.current.hasAttribute("disabled")
-    ) {
-      inputRefName.current.removeAttribute("disabled");
-      e.target.innerText = "Save";
-      inputRefName.current.focus();
-    } else {
-      console.error("Unexpected button state");
-      throw new Error("Something went wrong");
-    }
+    return false;
   };
 
-  const handleChangeEmail = (e) => {
-    if (
-      e.target.innerText === "Save" &&
-      !inputRefEmail.current.hasAttribute("disabled")
-    ) {
-      handleUpdateEmail();
-      e.target.innerText = "Change";
-      return;
-    }
-
-    if (
-      e.target.innerText === "Change" &&
-      inputRefEmail.current.hasAttribute("disabled")
-    ) {
-      inputRefEmail.current.removeAttribute("disabled");
-      e.target.innerText = "Save";
-      inputRefEmail.current.focus();
-    } else {
-      console.error("Unexpected button state");
-      throw new Error("Something went wrong");
-    }
-  };
-
-  const handleToggleChange = () => {
-    setIsChangingPassword((prev) => !prev);
-  };
-
-  const handleCurrentPasswordChange = (e) => {
-    setCurrentPassword(e.target.value);
-  };
-
-  const handleNewPasswordChange = (e) => {
-    setNewPassword(e.target.value);
-  };
-
-  const handleSubmit = async (e) => {
+  const handlePasswordSubmit = async (e) => {
     e.preventDefault();
+    setSavingPassword(true);
     try {
       await updatePassword(currentPassword, newPassword);
-      createToast("Password updated successfully!", "success");
+      createToast("Password updated", "success");
       setCurrentPassword("");
       setNewPassword("");
       setIsChangingPassword(false);
     } catch (error) {
-      console.error("Failed to update password:", error);
-      createToast("Error updating password", "error");
+      createToast(error.response?.data?.message || "Couldn't update your password", "error");
+    } finally {
+      setSavingPassword(false);
     }
   };
 
-  const handleChangeTheme = () => {
-    setIsChecked((prevState) => !prevState);
-    dispatch(changeTheme());
-  };
-
   return (
-    <div className="p-2">
-      <h1 className="text-xl font-medium">Account Details</h1>
-      <section className="p-1 rounded shadow-lg  dark:shadow-white bg-transparent backdrop:blur dark:shadow-sm w-full">
-        <span className="flex items-center justify-between px-3 border-g">
-          <p>
-            User name:{" "}
-            <input
-              ref={inputRefName}
-              type="text"
-              placeholder="User"
-              disabled
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              className="bg-transparent rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            />
-          </p>
-          <Button onClick={handleChangeName} className="max-w-20 text-sm">
-            Change
-          </Button>
-        </span>
-        <span className="flex items-center justify-between px-3 border-g">
-          <p>
-            Email:{" "}
-            <input
-              ref={inputRefEmail}
-              type="text"
-              placeholder="Email"
-              disabled
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="bg-transparent rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            />
-          </p>
-          <Button onClick={handleChangeEmail} className="max-w-20 text-sm">
-            Change
-          </Button>
-        </span>
-        <div className="p-4">
-          <button
-            onClick={handleToggleChange}
-            className={`p-2 dark:border dark:border-zinc-200 shadow-md ${
-              isChangingPassword ? "bg-gray-600" : "bg-gray-800"
-            } text-white rounded transition-colors`}
-          >
-            {isChangingPassword ? "Cancel" : "Change Password"}
-          </button>
+    <div className="mx-auto max-w-2xl">
+      <PageHeader title="Settings" description="Manage your account and preferences." />
+
+      <div className="flex flex-col gap-6">
+        <Card>
+          <h2 className="text-lg font-semibold">Account</h2>
+          {loading ? (
+            <div className="mt-4 flex flex-col gap-3">
+              <div className="h-10 animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-800" />
+              <div className="h-10 animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-800" />
+            </div>
+          ) : (
+            <div className="mt-2">
+              <EditableField id="username" label="Username" value={username} onSave={saveUsername} />
+              <EditableField id="email" label="Email" type="email" value={email} onSave={saveEmail} />
+            </div>
+          )}
+        </Card>
+
+        <Card>
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <h2 className="text-lg font-semibold">Password</h2>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">Change the password you sign in with.</p>
+            </div>
+            {!isChangingPassword && (
+              <Button variant="empty" onClick={() => setIsChangingPassword(true)}>
+                Change
+              </Button>
+            )}
+          </div>
 
           {isChangingPassword && (
-            <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-              <div className="max-w-56">
-                <Label htmlFor="current-password">Current Password</Label>
+            <form onSubmit={handlePasswordSubmit} className="mt-4 flex flex-col gap-4">
+              <LabelInputContainer>
+                <Label htmlFor="current-password">Current password</Label>
                 <Input
                   id="current-password"
                   type="password"
+                  autoComplete="current-password"
                   value={currentPassword}
-                  onChange={handleCurrentPasswordChange}
-                  placeholder="Enter current password"
+                  onChange={(e) => setCurrentPassword(e.target.value)}
                   required
                 />
-              </div>
-
-              <div className="max-w-56">
-                <Label htmlFor="new-password">New Password</Label>
+              </LabelInputContainer>
+              <LabelInputContainer>
+                <Label htmlFor="new-password">New password</Label>
                 <Input
                   id="new-password"
                   type="password"
+                  autoComplete="new-password"
                   value={newPassword}
-                  onChange={handleNewPasswordChange}
-                  placeholder="Enter new password"
+                  onChange={(e) => setNewPassword(e.target.value)}
                   required
                 />
+              </LabelInputContainer>
+              <div className="flex justify-end gap-2">
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setIsChangingPassword(false);
+                    setCurrentPassword("");
+                    setNewPassword("");
+                  }}
+                  disabled={savingPassword}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" loading={savingPassword}>
+                  Update password
+                </Button>
               </div>
-
-              <button
-                type="submit"
-                className="p-2 bg-green-600 text-white rounded hover:bg-green-700"
-              >
-                Submit
-              </button>
             </form>
           )}
-        </div>
-      </section>
+        </Card>
 
-      <section className="mt-2 p-2 shadow-lg rounded-lg bg-white dark:bg-black dark:shadow-white dark:shadow-sm w-full">
-        <h1 className="text-lg font-normal">Preferences</h1>
-        <label className="flex items-center cursor-pointer m-3">
-          <span className="mr-3 text-sm">Dark</span>
-          <div className="relative">
+        <Card>
+          <h2 className="text-lg font-semibold">Appearance</h2>
+          <label className="mt-4 flex cursor-pointer items-center justify-between gap-3">
+            <span className="text-sm text-zinc-700 dark:text-zinc-300">Dark mode</span>
             <input
               type="checkbox"
-              checked={isChecked}
-              onChange={handleChangeTheme}
-              className="sr-only"
+              role="switch"
+              checked={theme === "dark"}
+              onChange={() => dispatch(changeTheme())}
+              className="peer sr-only"
             />
-            <div
-              className={`block w-12 h-6 rounded-full ${
-                isChecked ? "bg-gray-800" : "bg-gray-300"
+            <span
+              className={`relative h-6 w-11 shrink-0 rounded-full transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-zinc-400 ${
+                theme === "dark" ? "bg-white" : "bg-zinc-300"
               }`}
+              aria-hidden="true"
             >
-              <div
-                className={`absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform transform ${
-                  isChecked ? "translate-x-6" : "translate-x-0"
+              <span
+                className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full shadow transition-transform ${
+                  theme === "dark" ? "translate-x-5 bg-zinc-900" : "translate-x-0 bg-white"
                 }`}
               />
-            </div>
-          </div>
-        </label>
-      </section>
+            </span>
+          </label>
+        </Card>
+      </div>
     </div>
   );
 }
