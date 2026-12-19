@@ -1,5 +1,5 @@
 // pages/UserStories.js
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getUserHistory } from "../apis/user";
 import StatusDropdown from "../components/StatusDropdown";
 import GenreDropdown from "../components/GenreDropdown";
@@ -19,7 +19,7 @@ const UserStories = () => {
         setError(null);
         const response = await getUserHistory();
         if (response.data.success) {
-          setStories(response.data.data.storyHistory);
+          setStories(response.data.data.storyHistory || []);
         }
       } catch (err) {
         setError("Failed to load stories.");
@@ -31,7 +31,9 @@ const UserStories = () => {
     fetchUserStories();
   }, []);
 
-  useEffect(() => {
+  // Filter for display only. Writing the filtered list back into `stories`
+  // looped forever and lost stories once a filter was picked.
+  const visibleStories = useMemo(() => {
     let filteredStories = stories;
 
     if (selectedStatus !== "All") {
@@ -46,7 +48,7 @@ const UserStories = () => {
       );
     }
 
-    setStories(filteredStories);
+    return filteredStories;
   }, [selectedGenre, selectedStatus, stories]);
 
   return (
@@ -67,9 +69,14 @@ const UserStories = () => {
 
       <section className="m-3 p-3 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 ease-in-out delay-150 ">
         {loading && <p>Loading stories...</p>}
-        {error && <p>{error}</p>}
-        {stories.length > 0 ?
-          stories.map((story) => <StoryCard key={story._id} story={story} />):"No stories available"}
+        {!loading && error && <p>{error}</p>}
+        {!loading &&
+          !error &&
+          (visibleStories.length > 0
+            ? visibleStories.map((story) => (
+                <StoryCard key={story._id} story={story} />
+              ))
+            : <p className="text-gray-500">No stories available</p>)}
       </section>
     </div>
   );

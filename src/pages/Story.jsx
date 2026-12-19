@@ -29,7 +29,7 @@ function Story() {
         setLoading(true);
         const params = { search, limit, sortBy, sortType };
         if (username) {
-          params[username] = username;
+          params.username = username;
         }
         search.length === 0 ? (params.search = "all") : "";
 
@@ -134,7 +134,7 @@ function Story() {
           {/* Available Stories List */}
           <h1 className="text-xl mb-3">Available Stories:</h1>
           <div className="max-h-[25rem] overflow-y-scroll">
-            {lodaing && <div className="text-xl ">Loding...</div>}
+            {lodaing && <div className="text-xl ">Loading...</div>}
             {errorValue && <div>{errorValue}</div>}
             {!lodaing &&
               !errorValue &&

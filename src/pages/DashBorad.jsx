@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router";
 import { getAllStories } from "../apis/story";
 import NotificationCard from "../components/NotificationCard";
-import StoryCardFeat from "../components/StoryCardFeat";
+import StoriesGrid from "../components/StoriesGrid";
 import Button from "../components/ui/button";
 import { createToast } from "../lib/utils";
 import { setStories } from "../store/storySlice";
@@ -19,22 +19,34 @@ const query = {
 function DashBorad() {
   const [topThreedStories, setTopThreedStories] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
   const dispatch = useDispatch();
   const soterdSotries = useSelector((state) => state.story.stories);
-  useEffect(() => {
+
+  const loadStories = useCallback(() => {
     setLoading(true);
+    setError(false);
+    getAllStories(query)
+      .then((response) => {
+        const stories = response.data?.data?.stories || [];
+        setTopThreedStories(stories);
+        dispatch(setStories({ stories }));
+      })
+      .catch((err) => {
+        setError(true);
+        createToast(err.message, "error");
+      })
+      .finally(() => setLoading(false));
+  }, [dispatch]);
+
+  useEffect(() => {
     if (soterdSotries && soterdSotries.length >= 2) {
       setTopThreedStories(soterdSotries.slice(0, 2));
-      setLoading(false);
     } else {
-      getAllStories(query)
-        .then((response) => {
-          setTopThreedStories(response.data.data.stories);
-          dispatch(setStories({ stories: response.data.data.stories }));
-        })
-        .catch((err) => createToast(err.message, "error"))
-        .finally(() => setLoading(false));
+      loadStories();
     }
+    // Load once on mount; cached stories are reused when present.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const navigate = useNavigate();
   return (
@@ -43,25 +55,15 @@ function DashBorad() {
       <div className="p-2 md:p-5 flex flex-col">
         <section>
           <h1 className="text-xl md:text-2xl">Recommended Stories</h1>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-            {/* Story Card 1 */}
-            {loading ? (
-              // Simple loading message without animation
-              <div className="flex flex-col space-y-4 p-5">
-                {[...Array(2)].map((_, index) => (
-                  <div
-                    key={index}
-                    className="animate-pulse bg-gray-300 dark:bg-gray-700 h-48 w-full rounded-xl"
-                  />
-                ))}
-              </div>
-            ) : topThreedStories.length > 0 ? (
-              topThreedStories.map((story) => (
-                <StoryCardFeat  avatar={story.avatar} description={story.description} id={story._id} title={story.title}/>
-              ))
-            ) : (
-              <p className="text-center text-gray-500">No stories available</p>
-            )}
+          <div className="mt-4">
+            <StoriesGrid
+              loading={loading}
+              error={error}
+              stories={topThreedStories}
+              skeletons={2}
+              onRetry={loadStories}
+              className="grid-cols-1 sm:grid-cols-2"
+            />
           </div>
         </section>
 
