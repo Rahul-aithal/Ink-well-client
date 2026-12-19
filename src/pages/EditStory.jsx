@@ -8,6 +8,7 @@ import OwnerSearch from "../components/OwnerSearcch.jsx";
 import { writeStory, updateStory, updateStoryTitle } from "../apis/story.js";
 import ImageHandler from "../components/ImageHandler.jsx";
 import { createToast } from "../lib/utils.js";
+import { Card } from "../components/ui/page.jsx";
 
 function EditStory() {
   const [story, setStory] = useState("");
@@ -23,6 +24,7 @@ function EditStory() {
   const location = useLocation();
   const navigate = useNavigate();
   const [storyId, setStroyId] = useState(null);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     const story = location.state?.story;
@@ -37,8 +39,6 @@ function EditStory() {
       setOwners(story.owners);
       setImageURL(story.avatar);
       setStroyId(storyId);
-      console.log(newStory);
-
       setNewStroy(newStory ? true : false);
     }
 
@@ -48,8 +48,6 @@ function EditStory() {
   }, [location.state]);
 
   const handleImageFile = (rawFileData) => {
-    console.log(rawFileData);
-
     setFileData(rawFileData);
   };
 
@@ -72,11 +70,9 @@ function EditStory() {
   };
 
   const handleSave = async () => {
-    console.log("Saved");
-
+    setSaving(true);
     try {
       if (storyId) {
-        console.log("new Saved");
         const originalTitle = location.state?.story?.title;
         const originalStory = location.state?.story?.story;
 
@@ -159,6 +155,8 @@ function EditStory() {
       }
     } catch (error) {
       createToast("An error occurred while saving the story.", "error");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -171,56 +169,67 @@ function EditStory() {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 p-2">
-      <div className="p-3 col-span-12 lg:col-span-3 bg-transparent shadow flex flex-col items-start gap-4 rounded dark:shadow-gray-400 dark:shadow">
-        <ImageHandler
-          storyId={storyId}
-          setImageFile={handleImageFile}
-          imageURL={imageURL}
-          newStory={newStory}
-        />
-        <ParticipantsList owners={owners} />
-        <StorySettings
-          title={title}
-          setTitle={setTitle}
-          genre={genre}
-          setGenre={setGenre}
-          isEditable={isEditable}
-          handleChangeEditable={handleChangeEditable}
-        />
-        <OwnerSearch
-          searchForOwners={searchForOwners}
-          setSearchForOwners={setSearchForOwners}
-          handleSearchForOwners={handleSearchForOwners}
-        />
-        <div className="flex gap-2 flex-wrap">
-          {newOwners.map((newOwner) => (
-            <div
-              key={newOwner._id}
-              className="bg-transparent border dark:border-zinc-200 border-zinc-900 backdrop:blur p-1 rounded-full px-2 flex items-center justify-evenly gap-3 w-auto text-left"
-            >
-              {newOwner.username}
-              <button onClick={() => handleDeleteParticipants(newOwner._id)}>
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  strokeWidth="1.5"
-                  stroke="currentColor"
-                  className="w-6 h-6 dark:text-white"
+    <div className="grid gap-6 lg:grid-cols-12">
+      <aside className="flex flex-col gap-6 lg:col-span-4 xl:col-span-3">
+        <Card className="flex flex-col gap-4">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+            Thumbnail
+          </h2>
+          <ImageHandler
+            storyId={storyId}
+            setImageFile={handleImageFile}
+            imageURL={imageURL}
+            newStory={newStory}
+          />
+        </Card>
+        <Card className="flex flex-col gap-4">
+          <StorySettings
+            title={title}
+            setTitle={setTitle}
+            genre={genre}
+            setGenre={setGenre}
+            isEditable={isEditable}
+            handleChangeEditable={handleChangeEditable}
+          />
+        </Card>
+        <Card className="flex flex-col gap-4">
+          <ParticipantsList owners={owners} />
+          <OwnerSearch
+            searchForOwners={searchForOwners}
+            setSearchForOwners={setSearchForOwners}
+            handleSearchForOwners={handleSearchForOwners}
+          />
+          {newOwners.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {newOwners.map((newOwner) => (
+                <span
+                  key={newOwner._id}
+                  className="inline-flex items-center gap-1 rounded-full border border-zinc-300 py-1 pl-3 pr-1 text-sm dark:border-zinc-700"
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M6 18 18 6M6 6l12 12"
-                  />
-                </svg>
-              </button>
+                  {newOwner.username}
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteParticipants(newOwner._id)}
+                    className="rounded-full p-0.5 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 dark:hover:bg-zinc-700 dark:hover:text-white"
+                    aria-label={`Remove ${newOwner.username}`}
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" className="h-4 w-4">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                </span>
+              ))}
             </div>
-          ))}
-        </div>
-      </div>
-      <StoryEditor story={story} setStory={setStory} handleSave={handleSave} title = {title} />
+          )}
+        </Card>
+      </aside>
+      <StoryEditor
+        story={story}
+        setStory={setStory}
+        handleSave={handleSave}
+        title={title}
+        saving={saving}
+      />
     </div>
   );
 }

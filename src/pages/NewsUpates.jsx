@@ -1,3 +1,4 @@
+import { PageHeader } from "../components/ui/page";
 
 const updates = [
   {
@@ -34,23 +35,20 @@ const updates = [
 
 const NewsUpdates = () => {
   return (
-    <div className="p-6 sm:p-10  min-h-screen transition-colors duration-300">
-      <div className="max-w-6xl mx-auto">
-        <h1 className="text-4xl font-bold mb-4 text-center">🚀 Latest Updates</h1>
-        <p className="text-center text-lg mb-10 text-gray-600 dark:text-gray-400">
-          Stay informed with the newest features and improvements coming to Ink Well.
-        </p>
-
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    <div>
+      <PageHeader
+        title="What's new"
+        description="The newest features and improvements coming to InkWell."
+      />
+      <div>
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {updates.map((update, index) => (
             <div
               key={index}
-              className="p-6 rounded-2xl bg-gray-100 dark:bg-gray-800 shadow-md hover:shadow-xl transition-shadow duration-300 border border-transparent hover:border-blue-500"
+              className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
             >
-              <h2 className="text-xl font-semibold mb-2 text-blue-600 dark:text-blue-400">
-                {update.title}
-              </h2>
-              <p className="text-gray-700 dark:text-gray-300">{update.description}</p>
+              <h2 className="mb-2 font-semibold text-zinc-900 dark:text-white">{update.title}</h2>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">{update.description}</p>
             </div>
           ))}
         </div>

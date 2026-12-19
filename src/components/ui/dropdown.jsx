@@ -1,69 +1,83 @@
-import{ useState } from "react";
+import PropTypes from "prop-types";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
-const Dropdown = ({ heading, options,isIconRequired=false, handleClick=()=>{}}) => {
+const Dropdown = ({ heading, options, align = "left", handleClick = () => {} }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const ref = useRef(null);
 
-const toggleIsopen=()=>{
-  setIsOpen(!isOpen)
-}
+  // Close when clicking outside or pressing Escape.
+  useEffect(() => {
+    if (!isOpen) return;
+    const onClick = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setIsOpen(false);
+    };
+    const onKey = (e) => e.key === "Escape" && setIsOpen(false);
+    document.addEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [isOpen]);
 
   return (
-    <div className="relative inline-block text-left " onClick={toggleIsopen}  >
-      <div>
-        <button
-          
-          // 
-          
-          className="inline-flex justify-center items-center w-full rounded-md   shadow-sm px-4 py-2 bg-transparent text-sm font-medium text-gray-700 dark:text-gray-50 dark:hover:bg-gray-900 hover:bg-gray-50 focus:outline-none focus:ring-none"
-          type="button"
-          aria-expanded={isOpen}
-          aria-haspopup="true"
+    <div className="relative inline-block text-left" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setIsOpen((open) => !open)}
+        className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-white"
+        aria-expanded={isOpen}
+        aria-haspopup="true"
+      >
+        {heading}
+        <svg
+          className={`h-4 w-4 transition-transform ${isOpen ? "rotate-180" : ""}`}
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 20 20"
+          fill="currentColor"
+          aria-hidden="true"
         >
-          {heading}
-        {isIconRequired&& <svg
-        className="-mr-1 ml-2 h-5 w-5"
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 20 20"
-        fill="currentColor"
-        aria-hidden="true"
-        >
-        <path
+          <path
             fillRule="evenodd"
             d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
             clipRule="evenodd"
-        />
-        </svg>}
-        </button>
-     
+          />
+        </svg>
+      </button>
+
       {isOpen && (
-        <div className="top-7 absolute left-0 right-0  mt-2 w-56 rounded-md shadow-lg bg-white dark:bg-zinc-800 ring-1 ring-black ring-opacity-5 opacity-90"
+        <div
+          className={`absolute ${align === "right" ? "right-0" : "left-0"} z-50 mt-2 w-48 overflow-hidden rounded-xl border border-zinc-200 bg-white py-1 shadow-lg dark:border-zinc-800 dark:bg-zinc-900`}
+          role="menu"
         >
-          <div
-            className="py-1"
-            role="menu"
-            aria-orientation="vertical"
-            aria-labelledby="options-menu"
-          >
-            {options?.length > 0 &&
-              options.map((option) => (
-                <Link
-                key={option.title}
-                  to={option?.to||"#"}
-                  className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-200 hover:text-gray-900  dark:hover:text-black  dark:text-gray-200"
-                  role="menuitem"
-                  onClick={(e)=>{handleClick(e)}}
-                  
-                >
-                  {option.title}
-                </Link>
-              ))}
-          </div>
+          {options?.map((option) => (
+            <Link
+              key={option.title}
+              to={option?.to || "#"}
+              className="block px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              role="menuitem"
+              onClick={(e) => {
+                setIsOpen(false);
+                handleClick(e);
+              }}
+            >
+              {option.title}
+            </Link>
+          ))}
         </div>
       )}
     </div>
-    </div>
   );
+};
+
+Dropdown.propTypes = {
+  heading: PropTypes.node.isRequired,
+  options: PropTypes.arrayOf(
+    PropTypes.shape({ to: PropTypes.string, title: PropTypes.string.isRequired })
+  ),
+  align: PropTypes.oneOf(["left", "right"]),
+  handleClick: PropTypes.func,
 };
 
 export default Dropdown;

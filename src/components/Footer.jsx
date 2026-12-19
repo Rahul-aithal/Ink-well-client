@@ -1,19 +1,14 @@
-
+import { Link } from "react-router-dom";
 
 function Footer() {
   return (
-    <footer className="bg-white dark:bg-black border-t border-gray-200 dark:border-gray-700 max-w-[100dvw]">
-      <div className="container mx-auto px-4 py-6 flex flex-col md:flex-row justify-between items-center">
-        <p className="text-gray-600 dark:text-gray-400 mb-4 md:mb-0 text-center md:text-left">
-          © 2023 InkWell. All rights reserved.
-        </p>
-        <div className="flex flex-col md:flex-row space-y-2 md:space-y-0 md:space-x-4 text-center md:text-left">
-          <a href="#" className="text-gray-600 dark:text-gray-400 hover:underline">
-            Privacy Policy
-          </a>
-          <a href="#" className="text-gray-600 dark:text-gray-400 hover:underline">
-            Terms of Service
-          </a>
+    <footer className="border-t border-zinc-200 dark:border-zinc-800">
+      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-6 text-sm text-zinc-500 dark:text-zinc-400 sm:flex-row sm:px-6">
+        <p>© {new Date().getFullYear()} InkWell. Stories written together.</p>
+        <div className="flex gap-4">
+          <Link to="/about-us" className="hover:text-zinc-900 dark:hover:text-white">About</Link>
+          <Link to="/contact-us" className="hover:text-zinc-900 dark:hover:text-white">Contact</Link>
+          <Link to="/new-upadates" className="hover:text-zinc-900 dark:hover:text-white">What&apos;s new</Link>
         </div>
       </div>
     </footer>

@@ -1,171 +1,155 @@
 import { useEffect, useState } from "react";
 import { Input, LabelInputContainer } from "../components/ui/input";
-import { BottomGradient } from "../components/ui/button";
+import { Label } from "../components/ui/label";
+import Button from "../components/ui/button";
+import { Card, PageHeader } from "../components/ui/page";
 import { useNavigate } from "react-router";
 import { getAllStories } from "../apis/story";
 import { createToast } from "../lib/utils";
 
 function Story() {
-  // State for managing input values
-  const [searchValue, setSearchValue] = useState(""); // Search input value
+  const [searchValue, setSearchValue] = useState("");
   const [errorValue, setErrorValue] = useState("");
-  const [lodaing, setLoading] = useState("");
+  const [loading, setLoading] = useState(false);
   const [searchedStories, setSearchedStories] = useState([]);
-  const [title, setTitle] = useState(""); // Story title input value
-  const [description, setDescription] = useState(""); // Story description input value
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
 
-  const navigate = useNavigate(); // Hook for navigation
+  const navigate = useNavigate();
 
-  // Fetch stories on seraching in searchBox
+  // Search stories as you type (waits briefly so every key press isn't a request).
   useEffect(() => {
-    const fetchStories = async (
-      search,
-      limit = 10,
-      sortBy = "title",
-      sortType = "asc",
-      username = ""
-    ) => {
+    const timer = setTimeout(async () => {
       try {
         setLoading(true);
-        const params = { search, limit, sortBy, sortType };
-        if (username) {
-          params.username = username;
-        }
-        search.length === 0 ? (params.search = "all") : "";
-
+        setErrorValue("");
+        const params = {
+          search: searchValue.trim() || "all",
+          limit: 10,
+          sortBy: "title",
+          sortType: "asc",
+        };
         const response = await getAllStories(params);
-
         if (response.data.success) {
-          setSearchedStories(response.data.data.stories);
+          setSearchedStories(response.data.data.stories || []);
         }
       } catch (error) {
         console.error(error.response);
-        setErrorValue(`Something went wrong in searching`);
+        setErrorValue("Couldn't search stories right now. Please try again.");
       } finally {
         setLoading(false);
       }
-    };
-
-    fetchStories(searchValue);
+    }, 300);
+    return () => clearTimeout(timer);
   }, [searchValue]);
-  useEffect(() => {}, [searchedStories]);
 
-  //Fetch stories form api.
-
-  // Handle form submission to create a new story
-  const handleCreateStory = () => {
-    if (!title || !description)
-      return createToast("title and description is required", "warning");
+  const handleCreateStory = (e) => {
+    e.preventDefault();
+    if (!title.trim() || !description.trim()) {
+      return createToast("Add a title and a description first", "warning");
+    }
     navigate("/edit-stories", {
-      state: { title, description, newStory: true },
-    }); // Navigate to edit-stories with title and description
+      state: { title: title.trim(), description: description.trim(), newStory: true },
+    });
   };
 
-  // Handle the action to join an existing story (currently empty)
   const handleJoinStory = (story) => {
-    navigate("/edit-stories", { state: { story: story } });
+    navigate("/edit-stories", { state: { story } });
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 p-5">
-      {/* Left Side Starts */}
-      <div className="flex flex-col">
-        <h1 className="text-xl md:text-2xl mb-4">Create or Join a Story</h1>
-        <form
-          className="border-t-2 dark:border-0  p-3 shadow-xl dark:shadow bg-zinc-100 dark:bg-zinc-900 rounded"
-          onSubmit={(e) => {
-            e.preventDefault(); // Prevent default form submission
-            handleCreateStory(); // Handle story creation
-          }}
-        >
-          <h2 className="text-xl mb-5">Start a New Story</h2>
+    <div>
+      <PageHeader title="Write" description="Start a new story, or join one that's already going." />
 
-          {/* Story Title Input */}
-          <LabelInputContainer className="mb-4">
-            <Input
-              id="story-title"
-              placeholder="Story title"
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)} // Update title state
-            />
-          </LabelInputContainer>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <h2 className="text-lg font-semibold">Start a new story</h2>
+          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+            You&apos;ll write the opening and invite co-writers on the next screen.
+          </p>
+          <form className="mt-5 flex flex-col gap-4" onSubmit={handleCreateStory}>
+            <LabelInputContainer>
+              <Label htmlFor="story-title">Title</Label>
+              <Input
+                id="story-title"
+                placeholder="The lighthouse at the end of the world"
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+            </LabelInputContainer>
+            <LabelInputContainer>
+              <Label htmlFor="story-description">Description</Label>
+              <Input
+                id="story-description"
+                placeholder="What's this story about?"
+                type="textarea"
+                className="min-h-40"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </LabelInputContainer>
+            <Button type="submit" className="w-full sm:w-auto sm:self-end">
+              Continue to editor →
+            </Button>
+          </form>
+        </Card>
 
-          {/* Story Description Input */}
-          <LabelInputContainer className="mb-4">
-            <Input
-              id="story-description"
-              placeholder="Story Description"
-              type="textarea"
-              className="h-56 border-2 flex-wrap text-wrap "
-              value={description}
-              onChange={(e) => setDescription(e.target.value)} // Update description state
-            />
-          </LabelInputContainer>
-
-          {/* Create Story Button */}
-          <button
-            className="bg-gradient-to-br relative group/btn from-black dark:from-zinc-900 dark:to-zinc-900 to-neutral-600 block dark:bg-zinc-800 w-full text-white rounded-md h-10 font-medium shadow-[0px_1px_0px_0px_#ffffff40_inset,0px_-1px_0px_0px_#ffffff40_inset] dark:shadow-[0px_1px_0px_0px_var(--zinc-800)_inset,0px_-1px_0px_0px_var(--zinc-800)_inset] text-center"
-            type="submit"
-          >
-            Create Story &rarr;
-            <BottomGradient />
-          </button>
-        </form>
-      </div>
-      {/* Left Side Ends */}
-
-      {/* Right Side Starts */}
-      <div className="flex flex-col">
-        <form className="p-3 shadow-xl dark:shadow bg-zinc-100 dark:bg-zinc-900 rounded">
-          <h2 className="text-xl mb-5">Join an Existing Story</h2>
-
-          {/* Search Input for Existing Stories */}
-          <LabelInputContainer className="mb-4">
+        <Card>
+          <h2 className="text-lg font-semibold">Join an existing story</h2>
+          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Search by title.</p>
+          <div className="mt-5">
             <Input
               id="search-story"
-              placeholder="Search Story"
-              type="text"
+              placeholder="Search stories"
+              type="search"
               value={searchValue}
-              onChange={(e) => setSearchValue(e.target.value)} // Update search value state
+              onChange={(e) => setSearchValue(e.target.value)}
+              aria-label="Search stories"
             />
-          </LabelInputContainer>
+          </div>
 
-          {/* Available Stories List */}
-          <h1 className="text-xl mb-3">Available Stories:</h1>
-          <div className="max-h-[25rem] overflow-y-scroll">
-            {lodaing && <div className="text-xl ">Loading...</div>}
-            {errorValue && <div>{errorValue}</div>}
-            {!lodaing &&
+          <div className="mt-4 flex max-h-[28rem] flex-col gap-3 overflow-y-auto pr-1">
+            {loading &&
+              [0, 1, 2].map((i) => (
+                <div key={i} className="h-24 animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-800" />
+              ))}
+            {!loading && errorValue && (
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">{errorValue}</p>
+            )}
+            {!loading && !errorValue && searchedStories.length === 0 && (
+              <p className="py-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
+                No stories match that search.
+              </p>
+            )}
+            {!loading &&
               !errorValue &&
-              searchedStories.length > 0 &&
               searchedStories.map((story) => (
                 <div
                   key={story._id}
-                  className="dark:bg-zinc-800 bg-zinc-200 p-3 rounded-xl m-3"
+                  className="flex items-start justify-between gap-4 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800"
                 >
-                  <div className="m-2 mb-5">
-                    <h1 className="text-xl">{story.title}</h1>
-                    <p className="text-gray-500 text-sm">{story.description}</p>
-                    <p className="text-gray-500 text-sm">
-                      Genre:{" "}
-                      <span className="text-md font-bold ">{story.genre}</span>
-                    </p>
+                  <div className="min-w-0">
+                    <h3 className="truncate font-medium">{story.title}</h3>
+                    {story.description && (
+                      <p className="mt-0.5 line-clamp-2 text-sm text-zinc-600 dark:text-zinc-400">
+                        {story.description}
+                      </p>
+                    )}
+                    {story.genre && (
+                      <span className="mt-2 inline-block rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                        {story.genre}
+                      </span>
+                    )}
                   </div>
-                  <button
-                    className="bg-gradient-to-br relative group/btn from-black dark:from-zinc-900 dark:to-zinc-900 to-neutral-600 block dark:bg-zinc-800 w-full text-white rounded-xl h-10 font-medium shadow-[0px_1px_0px_0px_#ffffff40_inset,0px_-1px_0px_0px_#ffffff40_inset] dark:shadow-[0px_1px_0px_0px_var(--zinc-800)_inset,0px_-1px_0px_0px_var(--zinc-800)_inset] text-center"
-                    type="button"
-                    onClick={() => handleJoinStory(story)} // Handle join story
-                  >
-                    Join Story &rarr;
-                    <BottomGradient />
-                  </button>
+                  <Button size="sm" variant="empty" onClick={() => handleJoinStory(story)}>
+                    Join
+                  </Button>
                 </div>
               ))}
           </div>
-        </form>
+        </Card>
       </div>
-      {/* Right Side Ends */}
     </div>
   );
 }

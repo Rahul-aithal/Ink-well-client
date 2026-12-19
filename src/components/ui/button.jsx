@@ -1,33 +1,80 @@
+import PropTypes from "prop-types";
+import { cn } from "../../lib/utils";
 
+const variants = {
+  black:
+    "bg-zinc-900 text-white hover:bg-zinc-700 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200",
+  empty:
+    "border border-zinc-300 bg-transparent text-zinc-900 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-100 dark:hover:bg-zinc-800",
+  ghost:
+    "bg-transparent text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800",
+  red: "bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-500",
+};
 
+const sizes = {
+  sm: "h-8 px-3 text-xs",
+  md: "h-10 px-4 text-sm",
+  lg: "h-11 px-6 text-base",
+};
 
-function Button({ children, className, variant = "black",onClick }) {
-
-  const variants = {
-    empty: "inset-0 border bg-transparent text-gray-800 dark:text-gray-400 font-semibold border-4 rounded-xl border-zinc-600 w-full min-h-5 shadow-[0px_1px_0px_0px_#ffffff40_inset,0px_-1px_0px_0px_#ffffff40_inset] dark:shadow-[0px_1px_0px_0px_var(--zinc-800)_inset,0px_-1px_0px_0px_var(--zinc-800)_inset]  relative group/btn",
-    red: "bg-gradient-to-br from-red-500 to-rose-600 text-white dark:bg-red-500 dark:text-black dark:hover:bg-rose-800 w-full h-10 shadow-[0px_1px_0px_0px_#ffffff40_inset,0px_-1px_0px_0px_#ffffff40_inset] dark:shadow-[0px_1px_0px_0px_var(--zinc-800)_inset,0px_-1px_0px_0px_var(--zinc-800)_inset]  relative group/btn  ",
-    black: "bg-gradient-to-br relative group/btn from-black dark:from-zinc-900 dark:to-zinc-950 to-neutral-600 block dark:bg-zinc-800 w-full text-white rounded-md h-10 font-medium shadow-[0px_1px_0px_0px_#ffffff40_inset,0px_-1px_0px_0px_#ffffff40_inset] dark:shadow-[0px_1px_0px_0px_var(--zinc-800)_inset,0px_-1px_0px_0px_var(--zinc-800)_inset]",
-
-  };
-
+function Button({
+  children,
+  className,
+  variant = "black",
+  size = "md",
+  type = "button",
+  loading = false,
+  disabled = false,
+  ...rest
+}) {
   return (
-    < button
-onClick={onClick}
-      className={`${variants[variant]}  dark:font-semibold my-2 py-3 text-center font-inter cursor-pointer hover:scale-100 relative group/btn flex items-center justify-center ${className}`}
+    <button
+      type={type}
+      disabled={disabled || loading}
+      className={cn(
+        "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950",
+        "disabled:cursor-not-allowed disabled:opacity-60",
+        variants[variant] || variants.black,
+        sizes[size] || sizes.md,
+        className
+      )}
+      {...rest}
     >
+      {loading && <Spinner />}
       {children}
-      <BottomGradient/>
     </button>
   );
 }
 
-export default Button;
-
-export const BottomGradient = () => {
-  return (
-    <>
-      <span className="group-hover/btn:opacity-100 block transition duration-500 opacity-0 absolute h-px w-full -bottom-px inset-x-0 bg-gradient-to-r from-transparent via-cyan-500 to-transparent" />
-      <span className="group-hover/btn:opacity-100 blur-sm block transition duration-500 opacity-0 absolute h-px w-1/2 mx-auto -bottom-px inset-x-10 bg-gradient-to-r from-transparent via-indigo-500 to-transparent" />
-    </>
-  );
+Button.propTypes = {
+  children: PropTypes.node,
+  className: PropTypes.string,
+  variant: PropTypes.oneOf(["black", "empty", "ghost", "red"]),
+  size: PropTypes.oneOf(["sm", "md", "lg"]),
+  type: PropTypes.oneOf(["button", "submit", "reset"]),
+  loading: PropTypes.bool,
+  disabled: PropTypes.bool,
 };
+
+export function Spinner({ className = "h-4 w-4" }) {
+  return (
+    <svg
+      className={cn("animate-spin", className)}
+      xmlns="http://www.w3.org/2000/svg"
+      fill="none"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+    </svg>
+  );
+}
+
+Spinner.propTypes = { className: PropTypes.string };
+
+// Kept for older imports; the new buttons don't use a gradient.
+export const BottomGradient = () => null;
+
+export default Button;

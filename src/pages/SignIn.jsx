@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Label } from "../components/ui/label";
 import { Input, LabelInputContainer } from "../components/ui/input";
-import { BottomGradient } from "../components/ui/button";
+import Button from "../components/ui/button";
+import AuthCard from "../components/AuthCard";
 import { useDispatch } from "react-redux";
-import { login } from "../store/AuthSlice"; // Import login action
+import { login } from "../store/AuthSlice";
 import { useNavigate } from "react-router";
 import { signIn } from "../apis/auth";
 import { identifyUser } from "../lib/analytics";
@@ -15,97 +17,82 @@ export function SigninForm() {
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState({ email: "", password: "" });
   const [submissionError, setSubmissionError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const validateEmail = (email) => {
-    const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return regex.test(email);
-  };
+  const validateEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     const newErrors = { email: "", password: "" };
 
     if (!email) newErrors.email = "Email is required.";
-    else if (!validateEmail(email)) newErrors.email = "Invalid email format.";
+    else if (!validateEmail(email)) newErrors.email = "Enter a valid email address.";
     if (!password) newErrors.password = "Password is required.";
 
-    if (Object.values(newErrors).some((error) => error)) {
-      setErrors(newErrors);
-      return;
-    }
+    setErrors(newErrors);
+    if (Object.values(newErrors).some((error) => error)) return;
 
+    setSubmitting(true);
+    setSubmissionError("");
     try {
-      const formData = { email, password };
-
-      const response = await signIn(formData);
-
-      // Handle successful response
+      const response = await signIn({ email, password });
 
       if (response.data.success) {
         // The API wraps the user in data: { user, ... }.
         const user = response.data.data?.user;
         dispatch(login({ userData: user }));
         identifyUser(user);
-        navigate("/your-stories");
+        setEmail("");
+        setPassword("");
+        navigate("/dashboard");
       }
-      // Clear form fields and errors on success
-      setEmail("");
-      setPassword("");
-      setErrors({ email: "", password: "" });
-      setSubmissionError("");
     } catch (error) {
-      // Handle error response
-
       if (error.response) {
         if (error.response.status === 401) {
-          // Handle wrong password case
-          setSubmissionError("Wrong password. Please try again.");
+          setSubmissionError("That password is wrong. Please try again.");
         } else if (error.response.status === 409) {
-          // Handle email not found case
-          setSubmissionError(
-            "Email not found. Please check your email address. Or sign up with a new email address"
-          );
+          setSubmissionError("No account uses that email. Check it, or sign up instead.");
         } else {
-          // Handle other errors
-          setSubmissionError(
-            error.response.data.message ||
-              "An error occurred during submission."
-          );
+          setSubmissionError(error.response.data?.message || "Something went wrong. Please try again.");
         }
       } else {
-        setSubmissionError("An unexpected error occurred.");
+        setSubmissionError("Couldn't reach the server. It may be waking up, so try again in a minute.");
       }
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="max-w-md w-full h-full mx-auto rounded-none md:rounded-2xl p-4 md:p-8 shadow-input bg-white dark:bg-black">
-      <h2 className="font-bold text-xl text-neutral-800 dark:text-neutral-200">
-        Welcome to Ink Well
-      </h2>
-      <p className="text-neutral-600 text-sm max-w-sm mt-2 dark:text-neutral-300">
-        Login to Ink Well through creating an account as we don&apos;t have a
-        third-party login flow yet.
-      </p>
-
-      <form className="my-8" onSubmit={handleSubmit}>
-        <LabelInputContainer className="mb-4">
-          <Label htmlFor="email">Email Address</Label>
+    <AuthCard
+      title="Welcome back"
+      subtitle="Sign in to keep writing."
+      footer={
+        <>
+          New to InkWell?{" "}
+          <Link to="/sign-up" className="font-medium text-zinc-900 underline underline-offset-4 dark:text-white">
+            Create an account
+          </Link>
+        </>
+      }
+    >
+      <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
+        <LabelInputContainer>
+          <Label htmlFor="email">Email</Label>
           <Input
             id="email"
-            placeholder="projectmayhem@fc.com"
+            placeholder="you@example.com"
             type="email"
             value={email}
             autoComplete="email"
             name="email"
             onChange={(e) => setEmail(e.target.value)}
+            aria-invalid={!!errors.email}
           />
-          {errors.email && (
-            <p className="text-red-500 text-xs mt-1">{errors.email}</p>
-          )}
+          {errors.email && <p className="text-xs text-red-600 dark:text-red-400">{errors.email}</p>}
         </LabelInputContainer>
 
-        <LabelInputContainer className="mb-4">
+        <LabelInputContainer>
           <Label htmlFor="password">Password</Label>
           <Input
             id="password"
@@ -113,26 +100,23 @@ export function SigninForm() {
             type="password"
             value={password}
             name="password"
-            autoComplete="current-password" // Ensure correct autocomplete attribute
+            autoComplete="current-password"
             onChange={(e) => setPassword(e.target.value)}
+            aria-invalid={!!errors.password}
           />
-          {errors.password && (
-            <p className="text-red-500 text-xs mt-1">{errors.password}</p>
-          )}
+          {errors.password && <p className="text-xs text-red-600 dark:text-red-400">{errors.password}</p>}
         </LabelInputContainer>
 
         {submissionError && (
-          <p className="text-red-500 text-xs mt-1">{submissionError}</p>
+          <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300" role="alert">
+            {submissionError}
+          </p>
         )}
 
-        <button
-          className="bg-gradient-to-br relative group/btn from-black dark:from-zinc-900 dark:to-zinc-900 to-neutral-600 block dark:bg-zinc-800 w-full text-white rounded-md h-10 font-medium shadow-[0px_1px_0px_0px_#ffffff40_inset,0px_-1px_0px_0px_#ffffff40_inset] dark:shadow-[0px_1px_0px_0px_var(--zinc-800)_inset,0px_-1px_0px_0px_var(--zinc-800)_inset]"
-          type="submit"
-        >
-          Sign in &rarr;
-          <BottomGradient />
-        </button>
+        <Button type="submit" className="mt-2 w-full" loading={submitting}>
+          Sign in
+        </Button>
       </form>
-    </div>
+    </AuthCard>
   );
 }

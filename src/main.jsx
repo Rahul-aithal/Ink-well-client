@@ -1,4 +1,4 @@
-import React from "react";
+import React, { lazy } from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
@@ -9,15 +9,16 @@ import { SigninForm } from "./pages/SignIn.jsx";
 import store from "./store/store.js";
 import { Provider } from "react-redux";
 import AuthProvider from "./components/AuthProvider.jsx";
-import DashBorad from "./pages/DashBorad.jsx";
-import Story from "./pages/Story.jsx";
-import UsersStories from "./pages/UsersStories.jsx";
-import EditStory from "./pages/EditStory.jsx";
-import UserSettings from "./pages/UserSettings.jsx";
-import AboutUs from "./pages/AboutUs.jsx";
-import ContactUs from "./pages/ContactUs.jsx";
-import NewsUpdates from "./pages/NewsUpates.jsx";
-import ViewStory from "./pages/ViewStory.jsx";
+// Pages behind sign-in or off the main path load on demand, so the home page loads faster.
+const DashBorad = lazy(() => import("./pages/DashBorad.jsx"));
+const Story = lazy(() => import("./pages/Story.jsx"));
+const UsersStories = lazy(() => import("./pages/UsersStories.jsx"));
+const EditStory = lazy(() => import("./pages/EditStory.jsx"));
+const UserSettings = lazy(() => import("./pages/UserSettings.jsx"));
+const AboutUs = lazy(() => import("./pages/AboutUs.jsx"));
+const ContactUs = lazy(() => import("./pages/ContactUs.jsx"));
+const NewsUpdates = lazy(() => import("./pages/NewsUpates.jsx"));
+const ViewStory = lazy(() => import("./pages/ViewStory.jsx"));
 import { initAnalytics } from "./lib/analytics.js";
 
 initAnalytics();

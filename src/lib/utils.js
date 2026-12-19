@@ -6,11 +6,13 @@ export function cn(...inputs) {
   return twMerge(clsx(...inputs));
 }
 
-export function createToast(contents, type = "default",theme="light") {
+export function createToast(contents, type = "default", theme) {
+  const currentTheme =
+    theme || (document.documentElement.classList.contains("dark") ? "dark" : "light");
   return toast(contents, {
     type,
     closeButton: true,
     position: "top-center",
-    theme: theme,
+    theme: currentTheme,
   });
 }
