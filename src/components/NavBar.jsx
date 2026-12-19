@@ -7,6 +7,7 @@ import Dropdown from "./ui/dropdown";
 
 import { logout } from "../store/AuthSlice";
 import { signOut } from "../apis/auth";
+import { resetAnalyticsUser } from "../lib/analytics";
 
 function NavBar() {
   const theme = useSelector((state) => state.theme.theme);
@@ -48,6 +49,7 @@ function NavBar() {
     if (res.data.success && res.status === 200) {
       navigate("/sign-in");
       dispatch(logout());
+      resetAnalyticsUser();
 
       localStorage.removeItem("accessToken");
       localStorage.removeItem("refreshToken");
