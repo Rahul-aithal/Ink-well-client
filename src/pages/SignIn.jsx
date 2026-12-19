@@ -6,6 +6,7 @@ import { useDispatch } from "react-redux";
 import { login } from "../store/AuthSlice"; // Import login action
 import { useNavigate } from "react-router";
 import { signIn } from "../apis/auth";
+import { identifyUser } from "../lib/analytics";
 
 export function SigninForm() {
   const navigate = useNavigate();
@@ -41,7 +42,10 @@ export function SigninForm() {
       // Handle successful response
 
       if (response.data.success) {
-        dispatch(login({ userData: response.data.user }));
+        // The API wraps the user in data: { user, ... }.
+        const user = response.data.data?.user;
+        dispatch(login({ userData: user }));
+        identifyUser(user);
         navigate("/your-stories");
       }
       // Clear form fields and errors on success

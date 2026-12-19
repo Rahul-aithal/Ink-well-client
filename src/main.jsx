@@ -18,6 +18,9 @@ import AboutUs from "./pages/AboutUs.jsx";
 import ContactUs from "./pages/ContactUs.jsx";
 import NewsUpdates from "./pages/NewsUpates.jsx";
 import ViewStory from "./pages/ViewStory.jsx";
+import { initAnalytics } from "./lib/analytics.js";
+
+initAnalytics();
 
 const router = createBrowserRouter([
   {

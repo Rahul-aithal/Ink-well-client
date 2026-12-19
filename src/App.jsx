@@ -4,9 +4,15 @@ import NavBar from "./components/NavBar";
 import Footer from "./components/Footer";
 import { useSelector } from "react-redux";
 import { ToastContainer } from "react-toastify";
+import { identifyUser } from "./lib/analytics";
 
 function App() {
   const theme = useSelector((state) => state.theme.theme);
+  const userData = useSelector((state) => state.auth.userData);
+
+  useEffect(() => {
+    identifyUser(userData);
+  }, [userData]);
 
   useEffect(() => {
     const html = document.querySelector("html");
