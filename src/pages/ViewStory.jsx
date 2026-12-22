@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { getStoryById } from "../apis/story";
 import ViewStoryComponent from "../components/ViewStory";
+import StoryParts from "../components/StoryParts";
 function ViewStory() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -12,6 +14,9 @@ function ViewStory() {
 
   const [story, setStory] = useState(null);
   const [error, setError] = useState("");
+  const userData = useSelector((state) => state.auth.userData);
+  const isSignedIn = useSelector((state) => state.auth.status);
+  const isOwner = !!story?.owners?.some((owner) => (owner?._id ?? owner) === userData?._id);
   useDocumentTitle(story?.title || "Story");
 
   useEffect(() => {
@@ -62,7 +67,17 @@ function ViewStory() {
         ← Back
       </button>
       {story ? (
-        <ViewStoryComponent story={story.story} title={story.title} />
+        <>
+          <ViewStoryComponent story={story.story} title={story.title} />
+          <StoryParts
+            storyId={story._id}
+            parts={story.parts ?? []}
+            isOpen={!!story.isOpen}
+            isOwner={isOwner}
+            isSignedIn={isSignedIn}
+            onChange={(parts) => setStory((current) => ({ ...current, parts }))}
+          />
+        </>
       ) : (
         <div className="flex flex-col gap-4" aria-label="Loading story">
           <div className="h-10 w-2/3 animate-pulse rounded-lg bg-zinc-200 dark:bg-zinc-800" />

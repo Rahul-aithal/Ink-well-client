@@ -30,6 +30,7 @@ function Story() {
           limit: 10,
           sortBy: "title",
           sortType: "asc",
+          open: "true",
         };
         const response = await getAllStories(params);
         if (response.data.success) {
@@ -55,8 +56,9 @@ function Story() {
     });
   };
 
+  // Joining means reading the story and adding the next part on its page.
   const handleJoinStory = (story) => {
-    navigate("/edit-stories", { state: { story } });
+    navigate(`/story/${story._id}`);
   };
 
   return (
@@ -67,7 +69,7 @@ function Story() {
         <Card>
           <h2 className="text-lg font-semibold">Start a new story</h2>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-            You&apos;ll write the opening and invite co-writers on the next screen.
+            You&apos;ll write the opening and choose whether anyone can add to it.
           </p>
           <form className="mt-5 flex flex-col gap-4" onSubmit={handleCreateStory}>
             <LabelInputContainer>
@@ -99,7 +101,9 @@ function Story() {
 
         <Card>
           <h2 className="text-lg font-semibold">Join an existing story</h2>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Search by title.</p>
+          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+            These stories are open: anyone can add the next part.
+          </p>
           <div className="mt-5">
             <Input
               id="search-story"
@@ -121,7 +125,7 @@ function Story() {
             )}
             {!loading && !errorValue && searchedStories.length === 0 && (
               <p className="py-6 text-center text-sm text-zinc-500 dark:text-zinc-400">
-                No stories match that search.
+                No open stories match that search.
               </p>
             )}
             {!loading &&

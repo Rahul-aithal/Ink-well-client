@@ -24,6 +24,16 @@ export const updateStroyThumbnail = (storyId, image) =>
     },
   });
 
+// Open or close a story to new parts from anyone signed in
+export const setStoryOpen = (storyId, isOpen) =>
+  api.put(`/update-story-open/${storyId}`, { isOpen });
+
+export const addStoryPart = (storyId, text) =>
+  api.post(`/add-story-part/${storyId}`, { text });
+
+export const deleteStoryPart = (storyId, partId) =>
+  api.delete(`/delete-story-part/${storyId}/${partId}`);
+
 // Write Story
 export const writeStory = ({
   title,
@@ -31,6 +41,7 @@ export const writeStory = ({
   story,
   genre,
   isEditable,
+  isOpen,
   owners,
   image,
 }) =>
@@ -42,6 +53,7 @@ export const writeStory = ({
       story,
       genre,
       isEditable,
+      isOpen,
       owners,
       image:image,
     },

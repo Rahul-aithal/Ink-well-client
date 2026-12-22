@@ -1,12 +1,9 @@
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { getUserByUsername } from "../apis/user.js";
 import StorySettings from "../components/StorySettings.jsx";
-import ParticipantsList from "../components/ParticipantsList.jsx";
 import StoryEditor from "../components/StoryEditor.jsx";
-import OwnerSearch from "../components/OwnerSearcch.jsx";
-import { writeStory, updateStory, updateStoryTitle } from "../apis/story.js";
+import { writeStory, updateStory, updateStoryTitle, setStoryOpen, getStoryById } from "../apis/story.js";
 import ImageHandler from "../components/ImageHandler.jsx";
 import { createToast } from "../lib/utils.js";
 import { Card } from "../components/ui/page.jsx";
@@ -15,10 +12,9 @@ function EditStory() {
   const [story, setStory] = useState("");
   const [title, setTitle] = useState("");
   const [genre, setGenre] = useState("");
-  const [searchForOwners, setSearchForOwners] = useState("");
-  const [owners, setOwners] = useState([]);
-  const [newOwners, setNewOwners] = useState([]);
-  const [isEditable, setIsEditable] = useState(true);
+  const [isOpen, setIsOpen] = useState(false);
+  // What the server has, so the switch only saves when it really changed.
+  const [savedOpen, setSavedOpen] = useState(false);
   const [fileData, setFileData] = useState(null);
   const [newStory, setNewStroy] = useState(false);
   const [imageURL, setImageURL] = useState(null);
@@ -40,7 +36,6 @@ function EditStory() {
       setSavedStory(story.story || "");
       setTitle(story.title);
       setGenre(story.genre);
-      setOwners(story.owners);
       setImageURL(story.avatar);
       setStroyId(storyId);
       setNewStroy(newStory ? true : false);
@@ -51,26 +46,20 @@ function EditStory() {
     }
   }, [location.state]);
 
+  // Lists of stories don't all say whether a story is open, so ask for it.
+  useEffect(() => {
+    if (!storyId) return;
+    getStoryById(storyId)
+      .then((response) => {
+        const open = !!response.data.data?.isOpen;
+        setIsOpen(open);
+        setSavedOpen(open);
+      })
+      .catch(() => {});
+  }, [storyId]);
+
   const handleImageFile = (rawFileData) => {
     setFileData(rawFileData);
-  };
-
-  const handleSearchForOwners = async () => {
-    try {
-      const response = await getUserByUsername(searchForOwners.trim());
-      if (response.data.success) {
-        const newUsers = response.data.data;
-        setNewOwners((prev) => {
-          const existingIds = new Set(prev.map((user) => user.id));
-          const filteredUsers = newUsers.filter(
-            (user) => !existingIds.has(user.id)
-          );
-          return [...prev, ...filteredUsers];
-        });
-      }
-    } catch (error) {
-      console.error("Error searching for owners:", error);
-    }
   };
 
   const handleSave = async () => {
@@ -80,8 +69,19 @@ function EditStory() {
         const originalTitle = location.state?.story?.title;
         const originalStory = location.state?.story?.story;
 
+        let savedSettings = false;
         if (title && title !== originalTitle) {
           await updateStoryTitle(storyId, title);
+          savedSettings = true;
+        }
+        if (isOpen !== savedOpen) {
+          await setStoryOpen(storyId, isOpen);
+          setSavedOpen(isOpen);
+          savedSettings = true;
+        }
+        if (savedSettings && (!story || story === originalStory)) {
+          createToast("Story updated successfully!", "success");
+          navigate("/your-stories");
         }
 
         if (story && story !== originalStory) {
@@ -119,15 +119,15 @@ function EditStory() {
       } else if (location.state?.newStory) {
         // console.log("Old Saved", location.state?.newStory);
         const description = location.state?.description;
-        const owners = newOwners.map((owner) => owner.username);
         try {
           const response = await writeStory({
             title,
             description,
             story,
             genre,
-            isEditable,
-            owners,
+            // Owners can always edit their own story.
+            isEditable: true,
+            isOpen,
             image: fileData,
           });
           if (response.data.success) {
@@ -191,12 +191,8 @@ function EditStory() {
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const handleChangeEditable = () => {
-    setIsEditable((prevState) => !prevState);
-  };
-
-  const handleDeleteParticipants = (userId) => {
-    setNewOwners((prev) => prev.filter((user) => user._id !== userId));
+  const handleChangeOpen = () => {
+    setIsOpen((prevState) => !prevState);
   };
 
   return (
@@ -219,39 +215,9 @@ function EditStory() {
             setTitle={setTitle}
             genre={genre}
             setGenre={setGenre}
-            isEditable={isEditable}
-            handleChangeEditable={handleChangeEditable}
+            isOpen={isOpen}
+            handleChangeOpen={handleChangeOpen}
           />
-        </Card>
-        <Card className="flex flex-col gap-4">
-          <ParticipantsList owners={owners} />
-          <OwnerSearch
-            searchForOwners={searchForOwners}
-            setSearchForOwners={setSearchForOwners}
-            handleSearchForOwners={handleSearchForOwners}
-          />
-          {newOwners.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {newOwners.map((newOwner) => (
-                <span
-                  key={newOwner._id}
-                  className="inline-flex items-center gap-1 rounded-full border border-zinc-300 py-1 pl-3 pr-1 text-sm dark:border-zinc-700"
-                >
-                  {newOwner.username}
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteParticipants(newOwner._id)}
-                    className="rounded-full p-0.5 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900 dark:hover:bg-zinc-700 dark:hover:text-white"
-                    aria-label={`Remove ${newOwner.username}`}
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" className="h-4 w-4">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-                    </svg>
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
         </Card>
       </aside>
       <StoryEditor

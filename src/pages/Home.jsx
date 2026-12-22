@@ -22,12 +22,12 @@ const steps = [
     text: "Give it a title and a short description, then write the opening in Markdown.",
   },
   {
-    title: "Invite co-writers",
-    text: "Add other writers by username and choose whether they can edit.",
+    title: "Open it up",
+    text: "Turn on “Anyone can write” and other writers can add the next part.",
   },
   {
     title: "Write it together",
-    text: "Everyone builds on the same story, in one place.",
+    text: "Each part shows who wrote it. Only you can change your own words.",
   },
 ];
 
@@ -78,7 +78,7 @@ export function Home() {
           Write stories together with writers everywhere
         </h1>
         <p className="mt-4 max-w-xl text-base text-zinc-600 dark:text-zinc-400 sm:text-lg">
-          Start a story, invite co-writers and build it together. Markdown keeps the formatting
+          Start a story, open it up and let others carry it on. Markdown keeps the formatting
           simple.
         </p>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
