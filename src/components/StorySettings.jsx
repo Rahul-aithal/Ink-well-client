@@ -2,7 +2,7 @@ import PropTypes from "prop-types";
 import { Label } from "./ui/label";
 import { Input, LabelInputContainer } from "./ui/input";
 
-const StorySettings = ({ title, setTitle, genre, setGenre, isEditable, handleChangeEditable }) => {
+const StorySettings = ({ title, setTitle, genre, setGenre, isOpen, handleChangeOpen }) => {
   return (
     <section className="flex w-full flex-col gap-4">
       <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
@@ -29,23 +29,28 @@ const StorySettings = ({ title, setTitle, genre, setGenre, isEditable, handleCha
         />
       </LabelInputContainer>
       <label className="flex cursor-pointer items-center justify-between gap-3">
-        <span className="text-sm font-medium text-zinc-800 dark:text-zinc-200">Co-writers can edit</span>
+        <span>
+          <span className="block text-sm font-medium text-zinc-800 dark:text-zinc-200">Anyone can write</span>
+          <span className="block text-xs text-zinc-500 dark:text-zinc-400">
+            Anyone signed in can add the next part. Only you can change what&apos;s written.
+          </span>
+        </span>
         <input
           type="checkbox"
           role="switch"
-          checked={isEditable}
-          onChange={handleChangeEditable}
+          checked={isOpen}
+          onChange={handleChangeOpen}
           className="peer sr-only"
         />
         <span
           className={`relative h-6 w-11 shrink-0 rounded-full transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-zinc-400 ${
-            isEditable ? "bg-zinc-900 dark:bg-white" : "bg-zinc-300 dark:bg-zinc-700"
+            isOpen ? "bg-zinc-900 dark:bg-white" : "bg-zinc-300 dark:bg-zinc-700"
           }`}
           aria-hidden="true"
         >
           <span
             className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform dark:bg-zinc-900 ${
-              isEditable ? "translate-x-5" : "translate-x-0"
+              isOpen ? "translate-x-5" : "translate-x-0"
             }`}
           />
         </span>
@@ -59,8 +64,8 @@ StorySettings.propTypes = {
   setTitle: PropTypes.func.isRequired,
   genre: PropTypes.string,
   setGenre: PropTypes.func.isRequired,
-  isEditable: PropTypes.bool,
-  handleChangeEditable: PropTypes.func.isRequired,
+  isOpen: PropTypes.bool,
+  handleChangeOpen: PropTypes.func.isRequired,
 };
 
 export default StorySettings;
